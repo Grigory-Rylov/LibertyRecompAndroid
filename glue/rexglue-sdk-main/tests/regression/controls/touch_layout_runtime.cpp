@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
       std::array{1024.0f,768.0f}, std::array{360.0f,800.0f}, std::array{480.0f,320.0f},
       std::array{360.0f,320.0f}};
   for (const auto size : sizes) {
-    for (const float scale : {0.65f,1.0f,1.8f}) {
+    for (const float scale : {0.5f,1.0f,3.0f}) {
       for (const int overlay : {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}) {
        for (const bool left_handed : {false,true}) {
         for (auto mode : {ContextTouchMode::kOnFoot, ContextTouchMode::kVehicleAutomobile,

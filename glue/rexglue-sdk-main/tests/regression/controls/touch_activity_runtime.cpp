@@ -244,7 +244,7 @@ void Layouts() {
     auto a=ClassifyTouchActivity(Profile(c.kind,c.episode),c.state,true,false);
     assert(a.valid && a.phase==c.phase); a.script_thread=71;
     for (bool handed : {false,true}) for (auto dimensions : {std::pair{1280.0f,720.0f},std::pair{720.0f,1280.0f},std::pair{640.0f,360.0f}})
-    for (float scale : {0.65f, 1.0f, 1.8f}) {
+    for (float scale : {0.5f, 1.0f, 3.0f}) {
       ContextTouchLayoutOptions options; options.activity=a; options.context_generation=9; options.contextual=true; options.left_handed=handed;
       options.button_scale=scale;
       const auto v=View(dimensions.first,dimensions.second);

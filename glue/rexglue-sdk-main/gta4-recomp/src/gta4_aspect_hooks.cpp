@@ -21,6 +21,9 @@
 
 REXCVAR_DEFINE_BOOL(gta4_trace_aspect, false, "GTA IV/Diagnostics",
                     "Bounded camera, UI-layout, and fixed-artwork aspect observations");
+REXCVAR_DEFINE_DOUBLE(gta4_radar_scale, 1.0, "GTA IV/Graphics/Display",
+                      "In-game minimap / radar scale multiplier (0.25 to 3.50)")
+    .range(0.25, 3.50);
 
 namespace gta4::aspect {
 namespace {
@@ -320,8 +323,23 @@ UiContext MenuBodyUi(uint8_t* base) {
 }
 UiContext RadarUi(uint8_t* base) {
   const auto state = Output();
-  const auto transform = gta4::input::TouchRadarLocalViewport(base) ? Transform{} :
-      RadarLayout(state.output);
+  // The touch-local viewport owns its own layout; keep its identity transform.
+  const bool touch_local = gta4::input::TouchRadarLocalViewport(base);
+  auto transform = touch_local ? Transform{} : RadarLayout(state.output);
+  // gta4_radar_scale: uniform scale of the radar composition about its
+  // bottom-left anchor A={0,1} (normalized y grows downward, so A is the
+  // bottom screen corner). Composing ScaleAbout(A,k) after {sx,sy,ox,oy}:
+  // s' = k*s, o' = k*o + (1-k)*A. A stays a fixed point, so the anchored
+  // corner holds while the minimap grows toward the screen centre (v486).
+  // RadarLayout is identity on 16:9 outputs, so scaling applies there too.
+  const double k = REXCVAR_GET(gta4_radar_scale);
+  if (!touch_local && std::isfinite(k) && k > 0 && k != 1.0) {
+    constexpr Point anchor{0, 1};
+    transform.ox = k * transform.ox + (1 - k) * anchor.x;
+    transform.oy = k * transform.oy + (1 - k) * anchor.y;
+    transform.sx *= k;
+    transform.sy *= k;
+  }
   return {transform, state.render, UiRole::kRadar, state.ready, state.generation};
 }
 UiContext RadarLocalUi() {

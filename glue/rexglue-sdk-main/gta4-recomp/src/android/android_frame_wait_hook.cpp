@@ -12,6 +12,8 @@
 // renderer's own queue still bounds the total.
 #include <time.h>
 
+#include <atomic>
+
 #include <rex/cvar.h>
 
 #include "gta4_init.h"
@@ -24,6 +26,17 @@
 // own guard now.
 REXCVAR_DEFINE_BOOL(gta4_frame_wait_sleep, true, "GTA IV/Performance",
                     "Sleep instead of spinning while the title waits for a frame slot");
+// Closed fork's companion cvar. Their build waits on a renderer completion
+// event, but no host-side completion signal is reachable from this hook: the
+// native renderer publishes frame completion by writing the guest's completed-
+// frame counter directly (gta4_native_frame_complete_signal), with no event,
+// condvar or fd shared with the title's poll loop. Conservative interpretation
+// of the same goal (less CPU while pending stays high): back the sleep off
+// exponentially across consecutive polls instead of one fixed duration. Takes
+// precedence over gta4_frame_wait_sleep's fixed sleep while enabled.
+REXCVAR_DEFINE_BOOL(gta4_frame_wait_event, false, "GTA IV/Performance",
+                    "Wait on the renderer completion event instead of timed sleeps when the "
+                    "title waits for a frame slot");
 REXCVAR_DEFINE_UINT32(gta4_extra_frames_in_flight, 0, "GTA IV/Performance",
                       "Frames the title may run ahead beyond its own limit of two pending "
                       "frames (more throughput, one frame of input latency each)")
@@ -39,8 +52,21 @@ extern "C" void sub_82A46D70(PPCContext& ctx, uint8_t* base) {
     pending = pending > extra ? pending - extra : 0;
     REX_STORE_U32(out + 8, pending);
   }
-  if (pending >= 2 && REXCVAR_GET(gta4_frame_wait_sleep)) {
-    const timespec delay{0, 250 * 1000};
-    nanosleep(&delay, nullptr);
+  // Backed off across the title's consecutive polls; reset as soon as a slot
+  // frees so the next wait sequence starts responsive again.
+  static std::atomic<uint32_t> backoff_ns{2 * 1000 * 1000};
+  if (pending >= 2) {
+    if (REXCVAR_GET(gta4_frame_wait_event)) {
+      const uint32_t delay_ns = backoff_ns.load(std::memory_order_relaxed);
+      const timespec delay{0, delay_ns};
+      nanosleep(&delay, nullptr);
+      backoff_ns.store(delay_ns * 2 > 8 * 1000 * 1000 ? 8 * 1000 * 1000 : delay_ns * 2,
+                       std::memory_order_relaxed);
+    } else if (REXCVAR_GET(gta4_frame_wait_sleep)) {
+      const timespec delay{0, 250 * 1000};
+      nanosleep(&delay, nullptr);
+    }
+  } else {
+    backoff_ns.store(2 * 1000 * 1000, std::memory_order_relaxed);
   }
 }

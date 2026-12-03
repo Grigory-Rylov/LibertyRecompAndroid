@@ -31,6 +31,8 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -49,6 +51,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -267,6 +270,12 @@ public class LauncherActivity extends Activity {
         LinearLayout.LayoutParams perfParams = new LinearLayout.LayoutParams(dp(260), dp(44));
         perfParams.topMargin = dp(10);
         left.addView(perfTest, perfParams);
+
+        Button gameSettings = button("Настройки игры", false);
+        gameSettings.setOnClickListener(v -> showGameSettings());
+        LinearLayout.LayoutParams settingsParams = new LinearLayout.LayoutParams(dp(260), dp(44));
+        settingsParams.topMargin = dp(10);
+        left.addView(gameSettings, settingsParams);
 
         TextView debugNote = text("The debug log is saved to Android/data/" + getPackageName()
                 + "/files/" + DebugLog.DIRECTORY + "/. Attach the newest one when you open an issue "
@@ -1193,6 +1202,98 @@ public class LauncherActivity extends Activity {
     private static int checkedInterval(RadioGroup group, int idBase) {
         int interval = group.getCheckedRadioButtonId() - idBase - 10;
         return interval >= 0 && interval <= 3 ? interval : 1;
+    }
+
+    // ------------------------------------------------------- game settings UI
+
+    /**
+     * "Настройки игры": one spinner per catalog cvar (the v486 form), values
+     * merged into args.txt on Save (SettingsCatalog keeps foreign lines).
+     */
+    private void showGameSettings() {
+        File argsFile = new File(mDataRoot, "args.txt");
+        Map<String, String> current = SettingsCatalog.readCurrentValues(argsFile);
+
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        card.setBackground(rounded(color(R.color.picker_card), dp(10)));
+
+        TextView title = text("Настройки игры", 18, R.color.picker_text);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(title);
+        card.addView(text("Значения сохраняются в args.txt и действуют со следующего запуска. "
+                + "Перед первым сохранением оригинал копируется в args.before-custom-v1.txt.",
+                12, R.color.picker_muted), matchWrap(dp(4)));
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        final Spinner[] spinners = new Spinner[SettingsCatalog.CATALOG.length];
+        for (int i = 0; i < SettingsCatalog.CATALOG.length; ++i) {
+            SettingsCatalog.Entry entry = SettingsCatalog.CATALOG[i];
+            TextView label = text(entry.label, 14, R.color.picker_text);
+            panel.addView(label, matchWrap(dp(10)));
+            Spinner spinner = new Spinner(this);
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                    android.R.layout.simple_spinner_item, entry.values);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);
+            int index = Arrays.asList(entry.values).indexOf(current.get(entry.name));
+            spinner.setSelection(Math.max(0, index));
+            spinner.setBackgroundColor(0xFF21262D);
+            panel.addView(spinner, matchWrap(dp(2)));
+            spinners[i] = spinner;
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(panel);
+        card.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        Button cancel = button("Cancel", false);
+        Button save = button("Save", true);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(dp(120), dp(44));
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(dp(120), dp(44));
+        saveParams.leftMargin = dp(10);
+        buttons.addView(cancel, cancelParams);
+        buttons.addView(save, saveParams);
+        card.addView(buttons, matchWrap(dp(12)));
+
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        save.setOnClickListener(v -> {
+            Map<String, String> chosen = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < SettingsCatalog.CATALOG.length; ++i) {
+                SettingsCatalog.Entry entry = SettingsCatalog.CATALOG[i];
+                Object value = spinners[i].getSelectedItem();
+                chosen.put(entry.name, entry.accepts(String.valueOf(value))
+                        ? String.valueOf(value) : entry.defaultValue);
+            }
+            try {
+                SettingsCatalog.save(argsFile, chosen);
+                toast("Settings saved to args.txt.");
+                dialog.dismiss();
+            } catch (IOException e) {
+                Log.e(TAG, "saving args.txt failed", e);
+                toast("Could not save settings: " + e.getMessage());
+            }
+        });
+
+        dialog.setContentView(card);
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+            window.setLayout(Math.min(dp(560), (int) (metrics.widthPixels * 0.9f)),
+                    (int) (metrics.heightPixels * 0.9f));
+        }
+        dialog.show();
+        save.requestFocus();
     }
 
     private void play(boolean debugLog) {

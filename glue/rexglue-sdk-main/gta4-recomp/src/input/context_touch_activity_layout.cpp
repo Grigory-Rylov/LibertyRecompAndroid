@@ -63,7 +63,7 @@ ContextTouchLayout BuildTouchActivityLayout(const ContextTouchViewport& v,
       !std::isfinite(v.safe_x) || !std::isfinite(v.safe_y) || !std::isfinite(v.safe_width) ||
       !std::isfinite(v.safe_height) || v.safe_width <= 0 || v.safe_height <= 0) return layout;
   const float edge = std::min(v.safe_width, v.safe_height);
-  const float scale = std::isfinite(options.button_scale) ? std::clamp(options.button_scale, 0.65f, 1.8f) : 1.0f;
+  const float scale = std::isfinite(options.button_scale) ? std::clamp(options.button_scale, 0.5f, 3.0f) : 1.0f;
   const float radius = std::clamp(edge * 0.050f * scale, edge * 0.040f, edge * 0.074f);
   const float padding = edge * 0.03f;
   const float bottom = v.safe_y + v.safe_height;

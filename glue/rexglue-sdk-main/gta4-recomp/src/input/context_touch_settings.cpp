@@ -35,7 +35,7 @@ float Bounded(float value, float low, float high, float fallback) {
 }
 
 ContextTouchPreferences Sanitize(ContextTouchPreferences p) {
-  p.button_scale = Bounded(p.button_scale, 0.65f, 1.8f, 1.0f);
+  p.button_scale = Bounded(p.button_scale, 0.5f, 3.0f, 1.0f);
   p.opacity = Bounded(p.opacity, 0.2f, 1.0f, 0.65f);
   p.camera_sensitivity = Bounded(p.camera_sensitivity, 0.1f, 3.0f, 1.0f);
   p.aim_sensitivity = Bounded(p.aim_sensitivity, 0.05f, 1.5f, 0.35f);
@@ -253,8 +253,9 @@ void HandleContextTouchEditorAction(TouchAction action, const ContextTouchLayout
   if (action == TouchAction::kEditReset) { RestoreContextTouchLayout(layout); return; }
   auto p = GetContextTouchPreferences();
   switch (action) {
-    case TouchAction::kEditSmaller: p.button_scale -= 0.1f; break;
-    case TouchAction::kEditLarger: p.button_scale += 0.1f; break;
+    // Proportional step keeps large sizes reachable; 0.1f floor at default scale.
+    case TouchAction::kEditSmaller: p.button_scale -= std::max(0.1f, p.button_scale * 0.05f); break;
+    case TouchAction::kEditLarger: p.button_scale += std::max(0.1f, p.button_scale * 0.05f); break;
     case TouchAction::kEditOpacity: p.opacity = p.opacity >= 0.95f ? 0.3f : p.opacity + 0.15f; break;
     case TouchAction::kEditHandedness: p.left_handed = !p.left_handed; break;
     case TouchAction::kEditFloating: p.floating_stick = !p.floating_stick; break;

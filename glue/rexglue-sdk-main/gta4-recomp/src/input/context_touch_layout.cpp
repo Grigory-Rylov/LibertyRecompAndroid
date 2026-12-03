@@ -335,7 +335,7 @@ ContextTouchLayout BuildSemanticLayout(ContextTouchMode mode, const ContextTouch
       !std::isfinite(viewport.safe_width) || !std::isfinite(viewport.safe_height) ||
       viewport.safe_width <= 0.0f || viewport.safe_height <= 0.0f) return layout;
   const float edge = std::min(viewport.safe_width, viewport.safe_height);
-  const float scale = std::isfinite(options.button_scale) ? std::clamp(options.button_scale, 0.65f, 1.8f) : 1.0f;
+  const float scale = std::isfinite(options.button_scale) ? std::clamp(options.button_scale, 0.5f, 3.0f) : 1.0f;
   const float padding = edge * kEdgePaddingRatio;
   const float radius = std::clamp(edge * kButtonRadiusRatio * scale,
                                   viewport.host_space ? std::min(24.0f, edge * 0.1f) : edge * 0.04f,
