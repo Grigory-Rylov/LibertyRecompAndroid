@@ -23,6 +23,9 @@
 #include <rex/system/function_dispatcher.h>
 #include <rex/system/thread_state.h>
 
+#include <cstdio>
+#include <string_view>
+
 namespace rex::runtime {
 
 namespace {
@@ -34,7 +37,47 @@ FunctionDispatcher* GetBoundFunctionDispatcher() {
 
 }  // namespace
 
-static void InvalidFunctionTrap(PPCContext& ctx, uint8_t* /*base*/) {
+static void InvalidFunctionTrap(PPCContext& ctx, uint8_t* base) {
+  // Crash-trap forensics: the recompiler routes every unresolvable indirect
+  // call here. Dump the PPC caller state so the failing call site can be
+  // identified from the log alone (guest LR = return address into the caller;
+  // code bytes around it hold the branch that produced this jump).
+  REXLOG_CRITICAL(
+      "invalid-call trap: target=0x{:08X} lr=0x{:08X} ctr=0x{:08X} r1=0x{:08X} "
+      "r3=0x{:016X} r4=0x{:016X} r5=0x{:016X} r6=0x{:016X} r7=0x{:016X} r8=0x{:016X} "
+      "r9=0x{:016X} r30=0x{:016X} r31=0x{:016X}",
+      ctx.last_indirect_target, (u32)ctx.lr, (u32)ctx.ctr.u64, (u32)ctx.r1.u64,
+      ctx.r3.u64, ctx.r4.u64, ctx.r5.u64, ctx.r6.u64, ctx.r7.u64, ctx.r8.u64,
+      ctx.r9.u64, ctx.r30.u64, ctx.r31.u64);
+  if (base) {
+    // Caller code window around the return address (branch lives at lr-4).
+    const u32 lr = (u32)ctx.lr;
+    if ((lr & 0xC0000000u) == 0x80000000u && lr >= 0x80000100u) {
+      const u8* code = base + (lr - 16);
+      REXLOG_CRITICAL(
+          "invalid-call caller code @0x{:08X}: "
+          "{:02X}{:02X}{:02X}{:02X} {:02X}{:02X}{:02X}{:02X} {:02X}{:02X}{:02X}{:02X} "
+          "| {:02X}{:02X}{:02X}{:02X} {:02X}{:02X}{:02X}{:02X}",
+          lr - 16, code[0], code[1], code[2], code[3], code[4], code[5], code[6], code[7],
+          code[8], code[9], code[10], code[11], code[12], code[13], code[14], code[15],
+          code[16], code[17], code[18], code[19]);
+    }
+    // Guest stack scan for plausible PPC return addresses (frame chain).
+    const u32 sp = (u32)ctx.r1.u64;
+    if (sp >= 0x00000100u && sp < 0x40000000u) {
+      const u8* stack = base + sp;
+      char line[256];
+      int off = 0;
+      for (int i = 0; i < 12 && off < 200; i++) {
+        u32 word = (u32)stack[i * 4] << 24 | (u32)stack[i * 4 + 1] << 16 |
+                   (u32)stack[i * 4 + 2] << 8 | (u32)stack[i * 4 + 3];
+        if ((word & 0xC0000000u) == 0x80000000u) {
+          off += snprintf(line + off, sizeof(line) - off, " [sp+%d]=0x%08X", i * 4, word);
+        }
+      }
+      if (off) REXLOG_CRITICAL("invalid-call stack returns:{}", std::string_view(line, off));
+    }
+  }
   REX_FATAL("Call to invalid or unregistered function at guest address 0x{:08X}",
             ctx.last_indirect_target);
 }

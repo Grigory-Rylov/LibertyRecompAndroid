@@ -3,12 +3,26 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <type_traits>
 #include <vector>
 #include <rex/input/absolute_pointer.h>
 #include <rex/ui/image_decode.h>
 
 #include "input/context_touch_settings.h"
 #include "input/gamepad_touch_overlay.h"
+
+namespace {
+// imgui <1.91.5 keeps ImTextureID as void*; newer builds use an integer-like
+// handle. Round-trip a raw pointer through whichever representation applies.
+template <typename T>
+void AssignTextureID(T* dst, void* pixels) {
+  if constexpr (std::is_pointer_v<T>) {
+    *dst = pixels;
+  } else {
+    *dst = static_cast<T>(reinterpret_cast<uintptr_t>(pixels));
+  }
+}
+}  // namespace
 
 namespace gta4::input {
 
@@ -55,7 +69,7 @@ bool ContextTouchOverlay::ResolveIcon(void* context, std::string_view id, Contex
     found = self.icons_.emplace(key, std::move(texture)).first;
   }
   if (!found->second) return false;
-  icon->texture = static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(found->second.get()));
+  AssignTextureID(&icon->texture, found->second.get());
   icon->aspect = float(found->second->width) / float(found->second->height);
   return true;
 }

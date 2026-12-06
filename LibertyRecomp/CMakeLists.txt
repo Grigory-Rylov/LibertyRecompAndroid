@@ -1489,6 +1489,16 @@ if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR CMAKE_SYSTEM_NAME STRE
     else()
         message(STATUS "Discord RPC: not found, presence will be disabled")
     endif()
+    # vcpkg builds discord-rpc (manifest dependency) but ships no CMake config;
+    # link the installed artifact directly so os/discord/discord_presence.cpp resolves.
+    if (NOT discord-rpc_FOUND)
+        set(_discord_installed "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+        if (EXISTS "${_discord_installed}/lib/libdiscord-rpc.a")
+            target_include_directories(LibertyRecomp PRIVATE "${_discord_installed}/include")
+            target_link_libraries(LibertyRecomp PRIVATE "${_discord_installed}/lib/libdiscord-rpc.a")
+            message(STATUS "Discord RPC: linked from vcpkg installed tree")
+        endif()
+    endif()
 endif()
 
 if (LIBERTY_RECOMP_METAL)
@@ -1679,7 +1689,9 @@ if(USE_REXGLUE_RUNTIME)
             "${LIBERTY_TOUCH_SOURCE_ROOT}/input/context_touch_activity_context.cpp"
             "${LIBERTY_TOUCH_SOURCE_ROOT}/input/context_touch_activity_layout.cpp"
             "${LIBERTY_TOUCH_SOURCE_ROOT}/input/context_touch_draw.cpp"
-            "${LIBERTY_TOUCH_SOURCE_ROOT}/input/context_touch_settings.cpp")
+            "${LIBERTY_TOUCH_SOURCE_ROOT}/input/context_touch_settings.cpp"
+            "${LIBERTY_TOUCH_SOURCE_ROOT}/input/context_touch_overlay.cpp"
+            "${LIBERTY_TOUCH_SOURCE_ROOT}/input/gamepad_touch_overlay.cpp")
         target_sources(LibertyRecomp PRIVATE ${LIBERTY_TOUCH_SHARED_SOURCES}
             hid/context_touch_host.cpp gpu/context_touch_renderer.cpp)
         set_source_files_properties(${LIBERTY_TOUCH_SHARED_SOURCES}

@@ -7,6 +7,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 
 #include <SDL3/SDL_stdinc.h>
@@ -141,16 +142,37 @@ int HitTest(const std::array<Control, kControlCount>& controls, float px, float 
 // The origin that draws a label's ink centred on `center`: horizontally by its
 // advance, vertically by the glyph box of its first letter (labels are capitals),
 // not by the line height, which leaves letters sitting high.
+namespace {
+// The vendored imgui checkout (thirdparty/imgui) advertises 1.91.x but predates
+// the baked-glyph API, so version macros cannot gate it; probe the member.
+template <typename T, typename = void>
+struct HasBakedGlyphs : std::false_type {};
+template <typename T>
+struct HasBakedGlyphs<T, std::void_t<decltype(std::declval<T&>().GetFontBaked(1.0f))>> : std::true_type {};
+
+template <typename F>
+const ImFontGlyph* OverlayGlyph(F* font, float size, ImWchar c, float& scale) {
+  if constexpr (HasBakedGlyphs<F>::value) {
+    auto* baked = font->GetFontBaked(size);
+    if (!baked) return nullptr;
+    scale = baked->Size > 0.0f ? size / baked->Size : 1.0f;
+    return baked->FindGlyphNoFallback(c);
+  } else {
+    // imgui 1.90: glyphs hang off ImFont directly, scaled by font->FontSize.
+    scale = font->FontSize > 0.0f ? size / font->FontSize : 1.0f;
+    return font->FindGlyphNoFallback(c);
+  }
+}
+}  // namespace
+
 ImVec2 LabelOrigin(ImFont* font, float size, const char* label, ImVec2 center) {
   const ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, 0.0f, label);
   float y = center.y - text.y * 0.5f;
   float x = center.x - text.x * 0.5f;
-  if (ImFontBaked* baked = font->GetFontBaked(size)) {
-    if (const ImFontGlyph* glyph = baked->FindGlyphNoFallback(ImWchar(label[0]))) {
-      const float scale = baked->Size > 0.0f ? size / baked->Size : 1.0f;
-      y = center.y - (glyph->Y0 + glyph->Y1) * 0.5f * scale;
-      if (label[1] == 0) x = center.x - (glyph->X0 + glyph->X1) * 0.5f * scale;
-    }
+  float scale = 1.0f;
+  if (const ImFontGlyph* glyph = OverlayGlyph(font, size, ImWchar(label[0]), scale)) {
+    y = center.y - (glyph->Y0 + glyph->Y1) * 0.5f * scale;
+    if (label[1] == 0) x = center.x - (glyph->X0 + glyph->X1) * 0.5f * scale;
   }
   return ImVec2(x, y);
 }

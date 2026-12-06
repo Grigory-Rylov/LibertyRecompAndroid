@@ -104,5 +104,9 @@ target_include_directories(LibertyRecompLib PRIVATE
 
 # RexGlue generated code needs access to RexGlue SDK headers
 if(TARGET rexcore)
-    target_link_libraries(LibertyRecompLib PRIVATE rexcore rexruntime rexkernel)
+    set(_rexglue_link_libs rexcore rexruntime)
+    if(TARGET rexkernel)
+        list(APPEND _rexglue_link_libs rexkernel)
+    endif()
+    target_link_libraries(LibertyRecompLib PRIVATE ${_rexglue_link_libs})
 endif()

@@ -285,6 +285,11 @@ class XmaContext {
   // Loop subframe precision state
   uint8_t loop_frame_output_limit_ = 0;
   bool loop_start_skip_pending_ = false;
+
+  // gta4-rus-dub: bound Russian voice sidecar (owned by the overlay cache).
+  class RusStream* rus_stream_ = nullptr;
+  uint32_t rus_probe_ptr_ = 0;
+  uint64_t rus_last_bits_ = 0;
 };
 
 }  // namespace rex::audio

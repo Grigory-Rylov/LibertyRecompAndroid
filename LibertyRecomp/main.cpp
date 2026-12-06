@@ -15,6 +15,9 @@
 #ifdef __ANDROID__
 #include <dlfcn.h>
 #endif
+#ifdef __linux__
+#include <dlfcn.h>
+#endif
 #if REX_PLATFORM_CONSOLE
 #include <unistd.h>
 #endif
@@ -532,7 +535,7 @@ int main(int argc, char *argv[])
         if (!rex::diagnostics::Configure(diagnostics, diagnosticsCategories,
                                          &diagnosticsError)) {
             std::fprintf(stderr, "Liberty Recompiled: %s\n", diagnosticsError.c_str());
-            return CLI::ExitCodes::ValidationError;
+            return static_cast<int>(CLI::ExitCodes::ValidationError);
         }
 
         App::s_isSkipLogos = App::s_isSkipLogos || skipLogos;
@@ -797,11 +800,7 @@ int main(int argc, char *argv[])
             Config::LANBroadcastPort.Value, 1, std::numeric_limits<uint16_t>::max()));
 
         uint32_t rt_status = s_rexRuntime->Setup(
-            static_cast<uint32_t>(PPC_CODE_BASE),
-            static_cast<uint32_t>(PPC_CODE_SIZE),
-            static_cast<uint32_t>(PPC_IMAGE_BASE),
-            static_cast<uint32_t>(PPC_IMAGE_SIZE),
-            PPCFuncMappings,
+            PPCImageConfig,
             std::move(rexConfig));
         DIAG_EMIT("[Main] Setup() returned 0x%08X\n", rt_status);
 
@@ -826,7 +825,7 @@ int main(int argc, char *argv[])
         // this for ReXApp-derived apps, but Liberty owns its own main() so we
         // have to call it ourselves. Without this rexcrt_RtlAllocateHeap fails
         // with "kernel memory is null" on every guest alloc → SIGBUS.
-        if (!rex::kernel::crt::InitHeap(FLAGS_rexcrt_heap_size_mb, s_rexRuntime->memory())) {
+        if (!rex::kernel::crt::InitHeap(REXCVAR_GET(rexcrt_heap_size_mb), s_rexRuntime->memory())) {
             fprintf(stderr, "[Main] FATAL: rexcrt heap init failed\n");
             std::_Exit(1);
         }
@@ -836,7 +835,7 @@ int main(int argc, char *argv[])
             auto* p = s_rexRuntime->function_dispatcher();
             PPCFunc* xsf = p->GetFunction(0x82A11290);
             fprintf(stderr, "[DIAG] After Setup(): GetFunction(0x82A11290)=%p  HasFT=%d\n",
-                    (void*)xsf, (int)p->HasFunctionTable());
+                    (void*)xsf, (int)p->HasAnyFunctionTable());
             int total = 0, nullHost = 0;
             bool foundEntry = false;
             for (int i = 0; PPCFuncMappings[i].guest != 0; ++i) {
@@ -1126,6 +1125,11 @@ int main(int argc, char *argv[])
     // Liberty's header + BSS.  This gives us correct .data/.rdata section
     // initial values that the CRT and game code require.
     // ------------------------------------------------------------------
+    // GPU context GOT entry — keep this patch.
+    // RexGlue may not resolve this specific import (ordinal 446).
+    constexpr uint32_t GOT_GPU_CONTEXT = 0x82000768;
+    constexpr uint32_t GPU_CONTEXT_GLOBAL = 0x83124900;
+    constexpr uint32_t GPU_GOT_PAGE = GOT_GPU_CONTEXT & ~0xFFFFu;
     {
         auto* rt = rex::Runtime::instance();
 
@@ -1143,10 +1147,12 @@ int main(int argc, char *argv[])
             std::_Exit(1);
         }
 
-        // Unprotect so we can re-apply Liberty's header patches.
-        auto* heap = rt->memory()->LookupHeap(PPC_IMAGE_BASE);
-        if (heap) {
-            heap->Protect(PPC_IMAGE_BASE, PPC_IMAGE_SIZE,
+        // Unprotect just the GOT page we're about to poke. The image is loaded
+        // as multi-region RX/RW commits, so a whole-image Protect can never
+        // succeed (BaseHeap::Protect requires one region); the only host-side
+        // write into the image here is the single GOT dword below.
+        if (auto* heap = rt->memory()->LookupHeap(PPC_IMAGE_BASE)) {
+            heap->Protect(GPU_GOT_PAGE, 0x10000,
                           rex::memory::kMemoryProtectRead | rex::memory::kMemoryProtectWrite);
         }
         DIAG_EMIT("[Main] XEX loaded — PE data sections now authoritative\n");
@@ -1155,10 +1161,6 @@ int main(int argc, char *argv[])
     // xex_header_data diff removed — was a diagnostic for an overlay
     // we stopped applying. rexglue's LoadXexImage is authoritative.
     {
-        // GPU context GOT entry — keep this patch.
-        // RexGlue may not resolve this specific import (ordinal 446).
-        constexpr uint32_t GOT_GPU_CONTEXT = 0x82000768;
-        constexpr uint32_t GPU_CONTEXT_GLOBAL = 0x83124900;
         uint32_t currentGOT = __builtin_bswap32(*reinterpret_cast<uint32_t*>(g_memory.base + GOT_GPU_CONTEXT));
         if (currentGOT != GPU_CONTEXT_GLOBAL) {
             uint32_t* gotEntry = reinterpret_cast<uint32_t*>(g_memory.base + GOT_GPU_CONTEXT);
@@ -1226,7 +1228,7 @@ int main(int argc, char *argv[])
         auto* p = rt->function_dispatcher();
         PPCFunc* xsf = p->GetFunction(0x82A11290);
         fprintf(stderr, "[DIAG] Before LaunchModule(): GetFunction(0x82A11290)=%p  HasFT=%d  instance=%p\n",
-                (void*)xsf, (int)p->HasFunctionTable(), (void*)rt);
+                (void*)xsf, (int)p->HasAnyFunctionTable(), (void*)rt);
         fflush(stderr);
     }
     auto main_xthread = rt->LaunchModule();

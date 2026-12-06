@@ -18,6 +18,7 @@ set(GTA4_APP_SOURCES
     src/gta4_app.cpp
     src/gta4_frontend_hooks.cpp
     src/gta4_font_selection_trace.cpp
+    src/gta4_font_cyrillic_patch.cpp
     src/gta4_presentation_options.cpp
     src/gta4_presentation_hooks.cpp
     src/gta4_aspect_hooks.cpp

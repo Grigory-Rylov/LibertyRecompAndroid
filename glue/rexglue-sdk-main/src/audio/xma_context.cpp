@@ -10,7 +10,11 @@
 */
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cerrno>
 #include <cstring>
+#include <unordered_map>
 
 #include <rex/audio/xma/context.h>
 #include <rex/audio/handoff_trace.h>
@@ -39,6 +43,8 @@ extern "C" {
 #endif
 }  // extern "C"
 
+#include <rex/audio/rus_overlay.h>
+
 // Credits for most of this code goes to:
 // https://github.com/koolkdev/libertyv/blob/master/libav_wrapper/xma2dec.c
 
@@ -53,6 +59,10 @@ XmaContext::XmaContext()
     : work_completion_event_(rex::thread::Event::CreateAutoResetEvent(false)) {}
 
 XmaContext::~XmaContext() {
+  if (rus_stream_) {
+    rus_stream_->Destroy();  // gta4-rus-dub: owned clone
+    rus_stream_ = nullptr;
+  }
   if (av_context_) {
     avcodec_free_context(&av_context_);
   }
@@ -231,6 +241,12 @@ void XmaContext::ResetDecoderStreamLocked() {
   // Invalidate the complete stream, including decoded-but-unconsumed samples.
   // Actual codec allocation occurs lazily, after the new format is known.
   decoder_reset_pending_ = true;
+  rus_probe_ptr_ = 0;  // gta4-rus-dub: force sidecar rebind on the next buffer
+  if (rus_stream_) {
+    rus_stream_->Destroy();  // owned clone
+  }
+  rus_stream_ = nullptr;
+  rus_last_bits_ = 0;
   current_frame_remaining_subframes_ = 0;
   remaining_subframe_blocks_in_output_buffer_ = 0;
   loop_frame_output_limit_ = 0;
@@ -588,6 +604,56 @@ void XmaContext::Decode(XMA_CONTEXT_DATA* data) {
 
   uint8_t* current_input_buffer = GetCurrentInputBuffer(data);
 
+  // gta4-rus-dub: (re)bind the RU sidecar whenever the guest arms a new input
+  // buffer. Key = hash of the first 64 bytes; the manifest maps EVERY RU voice
+  // packet head to (stream file, packet index). A miss UNBINDS: the manifest
+  // covers every packet of every covered stream, so any chunk that starts at a
+  // covered stream's packet always hits; a miss means this is other content and
+  // must return to stock PCM (keeping a stale binding = silent/ghost audio).
+  {
+    const uint32_t rus_input_ptr = data->GetCurrentInputBufferAddress();
+    if (rus_input_ptr != rus_probe_ptr_) {
+      rus_probe_ptr_ = rus_input_ptr;
+      const uint64_t h = RusHash64(current_input_buffer, 64);
+      const auto b = rus_overlay::Lookup(h);
+      if (b.stream) {
+        // Own a private copy: the shared manifest stream must not have its
+        // cursor advanced by multiple contexts (that garbled/speeded voice).
+        if (rus_stream_) {
+          rus_stream_->Destroy();
+        }
+        rus_stream_ = b.stream->Clone();
+        if (rus_stream_) {
+          rus_stream_->SetGuestRate(GetSampleRate(data->sample_rate));
+          // Single-emitter arbitration across contexts streaming one blob:
+          // bind point = chunk start; chunk end = start + armed buffer packets.
+          const uint32_t rus_pkts = data->GetCurrentInputBufferPacketCount();
+          rus_stream_->SetBind(uint64_t(id_), b.sample_off,
+                               b.sample_off + int64_t(rus_pkts) * 512);
+        }
+        handoff::Record("rus-dub-bind", id_,
+                        {h, rus_input_ptr, uint64_t(b.sample_off), data->sample_rate,
+                         uint64_t(data->is_stereo), 0, 0}, nullptr);
+      } else {
+        if (rus_stream_) {
+          rus_stream_->Destroy();
+          rus_stream_ = nullptr;
+          handoff::Record("rus-dub-unbind", id_, {h, rus_input_ptr, 0}, nullptr);
+        }
+        // Debug: capture the head bytes of every unmapped buffer to locate its
+        // source stream offline (first sighting per hash only).
+        if (rus_overlay::ShouldLog(h)) {
+          const uint64_t* hw = reinterpret_cast<const uint64_t*>(current_input_buffer);
+          handoff::Record("rus-dub-unk", id_,
+                          {h, hw[0], hw[1], hw[2], hw[3], hw[4], hw[5], hw[6], hw[7]}, nullptr);
+        }
+      }
+    } else if (rus_stream_ && data->input_buffer_read_offset < rus_last_bits_) {
+      rus_stream_->SeekPositionBits(data->input_buffer_read_offset);  // guest rewind
+    }
+    rus_last_bits_ = data->input_buffer_read_offset;
+  }
+
   input_buffer_.fill(0);
 
   if (!data->output_buffer_block_count) {
@@ -609,6 +675,40 @@ void XmaContext::Decode(XMA_CONTEXT_DATA* data) {
                     "input-offset-out-of-range");
     return;
   }
+  // REX_XMA_DUMPBUF=1: snapshot the guest armed input ring periodically so the
+  // exact bytes/trajectory behind in-game XMA playback can be reconstructed offline.
+  static const bool s_dump_on = [] {
+    const char* v = std::getenv("REX_XMA_DUMPBUF");
+    return v && *v && std::strcmp(v, "0") != 0;
+  }();
+  if (s_dump_on) {
+    const char* dir = std::getenv("REX_AUDIO_HANDOFF_DIR");
+    static std::unordered_map<uint32_t, uint64_t> s_dump_next;
+    uint64_t& next = s_dump_next[id()];
+    if (handoff_frame_ >= next) {
+      next = handoff_frame_ + 64;
+      char path[600];
+      std::snprintf(path, sizeof(path), "%s/buf_%u_%llu_%llu.bin",
+                    (dir && *dir) ? dir : "/sdcard/Android/data/com.libertyrecomp/files/handoff", id(),
+                    static_cast<unsigned long long>(handoff::Clock()),
+                    static_cast<unsigned long long>(data->input_buffer_read_offset));
+      if (FILE* f = std::fopen(path, "wb")) {
+        std::fwrite(current_input_buffer, 1, current_input_size, f);
+        std::fclose(f);
+        static bool logged_once = false;
+        if (!logged_once) {
+          logged_once = true;
+          REXAPU_INFO("xma-dumpbuf: wrote {}", path);
+        }
+      } else {
+        static int fail_logged = 0;
+        if (fail_logged++ < 4) {
+          REXAPU_WARN("xma-dumpbuf: fopen {} failed errno {}", path, errno);
+        }
+      }
+    }
+  }
+
   const int16_t packet_index = GetPacketNumber(current_input_size, data->input_buffer_read_offset);
 
   if (packet_index == -1) {
@@ -753,6 +853,34 @@ void XmaContext::Decode(XMA_CONTEXT_DATA* data) {
   if (handoff_decoded) {
     ConvertFrame(reinterpret_cast<const uint8_t**>(&av_frame_->data), bool(data->is_stereo),
                  raw_frame_.data());
+
+    // gta4-rus-dub: replace this frame's PCM with the bound RU stream.
+    if (rus_stream_) {
+      const bool rus_ok = rus_stream_->FillFrame(raw_frame_.data(), bool(data->is_stereo));
+      // gta4-rus-dub: proof dump of the RU samples that actually entered the
+      // guest mix path (s16 mono 32 kHz) — set REX_RUS_DUMP=<dir> in env.txt.
+      static const char* s_rus_dump_dir = std::getenv("REX_RUS_DUMP");
+      if (rus_ok && s_rus_dump_dir && *s_rus_dump_dir) {
+        static std::unordered_map<uint32_t, std::FILE*> s_rus_files;
+        std::FILE*& f = s_rus_files[id_];
+        if (!f) {
+          f = std::fopen((std::string(s_rus_dump_dir) + "/rus_" + std::to_string(id_) + ".s16")
+                             .c_str(),
+                         "wb");
+        }
+        if (f) {
+          const int16_t* s = reinterpret_cast<const int16_t*>(raw_frame_.data());
+          int16_t mono[kSamplesPerFrame];
+          for (uint32_t i = 0; i < kSamplesPerFrame; i++) {
+            // raw_frame_ holds big-endian guest samples (see ConvertFrame NEON).
+            mono[i] = static_cast<int16_t>(
+                __builtin_bswap16(static_cast<uint16_t>(s[data->is_stereo ? i * 2 : i])));
+          }
+          std::fwrite(mono, 2, kSamplesPerFrame, f);
+          std::fflush(f);
+        }
+      }
+    }
     current_frame_remaining_subframes_ = 4 << data->is_stereo;
 
     // Loop end: limit output to subframes 0..loop_subframe_end.

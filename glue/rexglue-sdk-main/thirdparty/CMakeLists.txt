@@ -5,6 +5,11 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 #=============================================================================
 # Architecture detection
 #=============================================================================
+if(NOT CMAKE_SYSTEM_PROCESSOR)
+    # Desktop presets (e.g. linux) may leave CMAKE_SYSTEM_PROCESSOR empty in
+    # this scope; fall back to the host architecture.
+    set(CMAKE_SYSTEM_PROCESSOR "${CMAKE_HOST_SYSTEM_PROCESSOR}")
+endif()
 if(APPLE AND CMAKE_OSX_ARCHITECTURES)
     # On Apple, CMAKE_OSX_ARCHITECTURES is the target arch; CMAKE_SYSTEM_PROCESSOR
     # reflects the host (e.g. arm64 on Apple Silicon even when cross-building x86_64).
@@ -662,6 +667,7 @@ if(WIN32)
 endif()
 
 # Add x86 optimizations 
+message(STATUS "rexglue-ffmpeg: IS_X86_64=${IS_X86_64} IS_ARM64=${IS_ARM64} proc=${CMAKE_SYSTEM_PROCESSOR}")
 if(IS_X86_64)
     target_sources(libavcodec PRIVATE
         ${FFMPEG_DIR}/libavcodec/x86/constants.c

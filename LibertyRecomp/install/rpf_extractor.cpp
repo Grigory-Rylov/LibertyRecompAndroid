@@ -18,6 +18,10 @@
 #elif defined(__ANDROID__)
 // Android: RPF decryption not needed — game data is pre-extracted.
 // Provide a stub that always fails so the code compiles.
+#elif defined(__linux__) || defined(__unix__)
+// Vendored AES (same source rexglue uses for XEX crypto) — no OpenSSL dep.
+#include "../../glue/rexglue-sdk-main/thirdparty/crypto/rijndael-alg-fst.c"
+#include "../../glue/rexglue-sdk-main/thirdparty/crypto/rijndael-alg-fst.h"
 #else
 #include <CommonCrypto/CommonCrypto.h>
 #endif
@@ -126,7 +130,23 @@ namespace RpfExtractor
         // Android: RPF decryption not supported — game data is pre-extracted.
         (void)data; (void)key; (void)dataLen;
         return false;
-#else
+#elif defined(__linux__) || defined(__unix__)
+        // AES-256-ECB via vendored rijndael, 16 rounds like SparkIV.
+        uint32_t rk[4 * (MAXNR + 1)];
+        const int32_t Nr = rijndaelKeySetupDec(rk, key.data(), 256);
+        if (Nr < 0)
+        {
+            return false;
+        }
+        for (int round = 0; round < 16; round++)
+        {
+            for (size_t off = 0; off < dataLen; off += 16)
+            {
+                rijndaelDecrypt(rk, Nr, data.data() + off, data.data() + off);
+            }
+        }
+        return true;
+#elif defined(__APPLE__)
         // macOS/iOS CommonCrypto - decrypt 16 times like SparkIV
         for (int round = 0; round < 16; round++)
         {

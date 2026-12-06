@@ -261,9 +261,12 @@ extern "C" void sub_821F2ED0(PPCContext& ctx, uint8_t* base) {
       state.font == expected.font && state.bank == expected.bank);
 }
 
+extern "C" void GTA4_FontCyrillicPatchApply(PPCContext& ctx, uint8_t* base);
+
 extern "C" void sub_821F1EE0(PPCContext& ctx, uint8_t* base) {
   if (!Enabled() || !Readable(base, kGlyphState, 48)) {
     __imp__sub_821F1EE0(ctx, base);
+    GTA4_FontCyrillicPatchApply(ctx, base);
     return;
   }
   const uint32_t font = Read8(base, kGlyphState + 37);
@@ -307,6 +310,7 @@ extern "C" void sub_821F1EE0(PPCContext& ctx, uint8_t* base) {
         symbol, Owner(base, font), profile, atlas.valid, atlas.png_hash, face, font_sha, fallback);
   }
   __imp__sub_821F1EE0(ctx, base);
+  GTA4_FontCyrillicPatchApply(ctx, base);
 }
 
 void GTA4_FontSelectionTraceBinding(uint32_t logical, uint32_t owner, uint32_t texture,

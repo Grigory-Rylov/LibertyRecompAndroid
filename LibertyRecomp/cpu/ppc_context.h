@@ -10,8 +10,57 @@
   #define PPC_CODE_BASE  REX_CODE_BASE
   #define PPC_CODE_SIZE  REX_CODE_SIZE
 #endif
+#ifndef PPC_MEMORY_SIZE
+  #define PPC_MEMORY_SIZE REX_MEMORY_SIZE
+#endif
+#ifndef PPC_LOOKUP_FUNC
+  #define PPC_LOOKUP_FUNC(x, y) REX_LOOKUP_FUNC(x, y)
+#endif
+#ifndef PPC_CALL_INDIRECT_FUNC
+  #define PPC_CALL_INDIRECT_FUNC(x) REX_CALL_INDIRECT_FUNC(x)
+#endif
+#ifndef PPC_FUNC
+  #define PPC_FUNC(x) void x(PPCContext& __restrict ctx, uint8_t* base)
+#endif
+#ifndef PPC_FUNC_IMPL
+  #define PPC_FUNC_IMPL(x) extern "C" PPC_FUNC(x)
+#endif
+#ifndef PPC_STORE_U8
+  #define PPC_STORE_U8(x, y) *(volatile uint8_t*)(base + (x)) = (y)
+#endif
+#ifndef PPC_STORE_U32
+  #define PPC_STORE_U32(x, y) *(volatile uint32_t*)(base + (x)) = __builtin_bswap32(y)
+#endif
+#ifndef PPC_LOAD_U8
+  #define PPC_LOAD_U8(x) REX_LOAD_U8(x)
+#endif
+#ifndef PPC_LOAD_U16
+  #define PPC_LOAD_U16(x) REX_LOAD_U16(x)
+#endif
+#ifndef PPC_LOAD_U32
+  #define PPC_LOAD_U32(x) REX_LOAD_U32(x)
+#endif
+#ifndef PPC_LOAD_U64
+  #define PPC_LOAD_U64(x) REX_LOAD_U64(x)
+#endif
+#ifndef PPC_STORE_U16
+  #define PPC_STORE_U16(x, y) REX_STORE_U16(x, y)
+#endif
+#ifndef PPC_STORE_U64
+  #define PPC_STORE_U64(x, y) REX_STORE_U64(x, y)
+#endif
+#ifndef PPC_FUNC_PROLOGUE
+  #define PPC_FUNC_PROLOGUE() REX_FUNC_PROLOGUE()
+#endif
+#ifndef PPC_EXTERN_IMPORT
+  #define PPC_EXTERN_IMPORT(x) extern "C" PPC_FUNC(x)
+#endif
 #include <rex/ppc/context.h>
 #include <rex/ppc/function.h>
+
+// Fallback guest base for PPC_LOAD/STORE macros used outside PPCFunc bodies
+// (patch helpers taking only PPCContext&). PPCFunc `base` parameters shadow it.
+inline uint8_t* base = nullptr;
 
 // SDK v0.7.4: Thread-local PPC context accessed via rex::runtime::current_ppc_context()
 #include <rex/system/thread_state.h>

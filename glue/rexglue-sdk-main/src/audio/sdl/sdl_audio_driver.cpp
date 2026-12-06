@@ -18,6 +18,7 @@
 #include <rex/assert.h>
 #include <rex/audio/conversion.h>
 #include <rex/audio/flags.h>
+#include <rex/audio/handoff_trace.h>
 #include <rex/audio/sdl/sdl_audio_driver.h>
 #include <rex/cvar.h>
 #include <rex/dbg.h>
@@ -188,6 +189,12 @@ void SDLAudioDriver::SubmitFrame(uint32_t frame_ptr) {
   }
 
   std::memcpy(output_frame, input_frame, frame_samples_ * sizeof(float));
+
+  // gta4-rus-dub: tap the mixed guest master (post XMA/voice mix, pre device
+  // resampler) so handoff's Mix stage works on Android like on CoreAudio.
+  static uint64_t handoff_serial = 0;
+  handoff::Capture(handoff::Stage::Mix, output_frame, frame_samples_ / frame_channels_,
+                   frame_channels_, frame_frequency_, 0, handoff_serial++, 0, 0, false);
 
   static uint32_t sdl_submit_count = 0;
   if (sdl_submit_count < 10) {

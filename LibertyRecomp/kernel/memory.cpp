@@ -5,6 +5,8 @@
 
 #include <rex/system/xmemory.h>
 #include <rex/logging.h>
+#include <rex/runtime.h>
+#include <rex/system/function_dispatcher.h>
 #include <os/diag.h>
 
 // vtable_prepopulate.h removed — PrePopulateVtables wrote 3,809 vtable
@@ -46,6 +48,7 @@ void Memory::InitializeFromRexGlue()
     }
 
     base = rex_memory_->virtual_membase();
+    ::base = base;  // keep global fallback (cpu/ppc_context.h) in sync
     DIAG_EMIT("[Memory] RexGlue memory initialized: base=%p\n", (void*)base);
 
     // Initialize the function table in guest memory for PPC_LOOKUP_FUNC
@@ -73,7 +76,9 @@ void Memory::InitializeFromRexGlue()
     PopulateFunctionTableAndVtables();
 
     DIAG_EMIT("[DIAG] Post-Populate GetFunction(0x82A692C8)=%p\n",
-              (void*)rex_memory_->GetFunction(0x82A692C8));
+              (void*)(rex::Runtime::instance() && rex::Runtime::instance()->function_dispatcher()
+                          ? rex::Runtime::instance()->function_dispatcher()->GetFunction(0x82A692C8)
+                          : nullptr));
 }
 
 void Memory::PopulateFunctionTableAndVtables()
