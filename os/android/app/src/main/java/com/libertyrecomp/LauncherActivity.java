@@ -1232,20 +1232,36 @@ public class LauncherActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         final Spinner[] spinners = new Spinner[SettingsCatalog.CATALOG.length];
+        final Map<String, android.widget.Switch> switches = new java.util.LinkedHashMap<>();
         for (int i = 0; i < SettingsCatalog.CATALOG.length; ++i) {
             SettingsCatalog.Entry entry = SettingsCatalog.CATALOG[i];
             TextView label = text(entry.label, 14, R.color.picker_text);
             panel.addView(label, matchWrap(dp(10)));
-            Spinner spinner = new Spinner(this);
-            ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_spinner_item, entry.values);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            spinner.setAdapter(adapter);
-            int index = Arrays.asList(entry.values).indexOf(current.get(entry.name));
-            spinner.setSelection(Math.max(0, index));
-            spinner.setBackgroundColor(0xFF21262D);
-            panel.addView(spinner, matchWrap(dp(2)));
-            spinners[i] = spinner;
+            if (SettingsCatalog.isSwitch(entry)) {
+                // Two values become a real switch: a spinner that shows "true"
+                // says nothing about what it does.
+                android.widget.Switch toggle = new android.widget.Switch(this);
+                toggle.setTextOn("Вкл");
+                toggle.setTextOff("Выкл");
+                toggle.setChecked(!"false".equals(current.get(entry.name))
+                        && !"off".equals(current.get(entry.name)));
+                toggle.setTag(entry.name);
+                toggle.setTextColor(color(R.color.picker_text));
+                panel.addView(toggle, matchWrap(dp(2)));
+                spinners[i] = null;
+                switches.put(entry.name, toggle);
+            } else {
+                Spinner spinner = new Spinner(this);
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                        android.R.layout.simple_spinner_item, entry.values);
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinner.setAdapter(adapter);
+                int index = Arrays.asList(entry.values).indexOf(current.get(entry.name));
+                spinner.setSelection(Math.max(0, index));
+                spinner.setBackgroundColor(0xFF21262D);
+                panel.addView(spinner, matchWrap(dp(2)));
+                spinners[i] = spinner;
+            }
         }
 
         ScrollView scroll = new ScrollView(this);
@@ -1270,6 +1286,12 @@ public class LauncherActivity extends Activity {
             Map<String, String> chosen = new java.util.LinkedHashMap<>();
             for (int i = 0; i < SettingsCatalog.CATALOG.length; ++i) {
                 SettingsCatalog.Entry entry = SettingsCatalog.CATALOG[i];
+                if (SettingsCatalog.isSwitch(entry)) {
+                    android.widget.Switch toggle = switches.get(entry.name);
+                    chosen.put(entry.name, toggle != null && toggle.isChecked()
+                            ? SettingsCatalog.SWITCH_ON : SettingsCatalog.SWITCH_OFF);
+                    continue;
+                }
                 Object value = spinners[i].getSelectedItem();
                 chosen.put(entry.name, entry.accepts(String.valueOf(value))
                         ? String.valueOf(value) : entry.defaultValue);

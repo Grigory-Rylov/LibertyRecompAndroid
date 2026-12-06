@@ -57,38 +57,101 @@ public final class SettingsCatalog {
 
     private static final String[] DENSITY_VALUES = {"0.25", "0.5", "0.75", "1.0"};
     private static final String[] SWITCH_VALUES = {"false", "true"};
+    private static final String[] ON_OFF_VALUES = {"off", "on"};
+    private static final String[] INTERVAL_VALUES = {"0", "1", "2", "3"};
 
-    /** Labels follow the v486 catalog; frame_wait_sleep is this fork's cvar. */
+    /**
+     * Labels and value lists follow the v486 "Настройки игры" catalog
+     * (0.9.486 LauncherActivity). Only cvars this fork actually defines are
+     * listed: every entry below resolves to a REXCVAR_DEFINE in glue/ or to a
+     * LibertyActivity flag. The 486 catalog also had gta4_mobile_bloom,
+     * gta4_mobile_soft_shadows, gta4_mobile_water, gta4_mobile_cull_opaque
+     * and gta4_native_openflow; those live in the closed build's own GPU plugin
+     * (librexgpu-gta4-mobile.so) and there is no code for them in this tree,
+     * so an entry would silently do nothing. gta4_modern_shaders replaces the
+     * bloom toggle: it is the native renderer's stock bloom replacement.
+     */
     public static final Entry[] CATALOG = {
+            new Entry("user_language", "Язык игры", "4",
+                    "1", "3", "4", "5", "6"),
+            new Entry("touch_controls", "Сенсорные кнопки", "on", ON_OFF_VALUES),
             new Entry("gta4_radar_scale", "Размер миникарты (радара)", "1.0",
                     "0.25", "0.4", "0.5", "0.65", "0.75", "0.85", "1.0", "1.15", "1.25",
                     "1.4", "1.6", "1.8", "2.0", "2.25", "2.5", "2.8", "3.0", "3.5"),
-            new Entry("gta4_cas_sharpness", "Резкость CAS", "0.90",
-                    "0.0", "0.5", "0.90", "1.10", "1.5"),
-            new Entry("gta4_3d_resolution_scale",
-                    "Масштаб 3D (1.0 — 100%, нужен перезапуск)", "1.0",
-                    "0.50", "0.75", "0.85", "1.0"),
-            new Entry("gta4_shadow_map_base_size", "Разрешение теней", "256",
+            new Entry("gta4_output_height_cap",
+                    "Лимит высоты вывода, px (0 — без лимита)", "0",
+                    "0", "360", "480", "540", "720", "900", "1080"),
+            new Entry("gta4_aspect_ratio", "Соотношение сторон", "auto",
+                    "auto", "16:9", "16:10", "4:3", "21:9"),
+            new Entry("gta4_native_upscaler", "Масштабирование (перекрывает меню Игры)", "native",
+                    "native", "fsr1"),
+            new Entry("present_cas_additional_sharpness", "Резкость CAS", "0.0",
+                    "0.0", "0.3", "0.6", "0.9", "1.0"),
+            new Entry("gta4_native_anti_aliasing", "Сглаживание (перекрывает меню Игры)", "fxaa",
+                    "off", "fxaa", "smaa"),
+            new Entry("gta4_modern_shaders", "Свечение HDR (Bloom) и эффекты", "false",
+                    SWITCH_VALUES),
+            new Entry("gta4_shadow_map_base_size",
+                    "Разрешение теней (перекрывает меню Игры)", "256",
                     "64", "128", "256", "512"),
             new Entry("gta4_native_shadow_interval",
                     "Солнечные тени (0 — выкл., 1 — каждый кадр)", "1", "0", "1"),
+            new Entry("gta4_native_water_reflection_interval",
+                    "Отражения воды: каждые N кадров (0 — выкл.)", "1", INTERVAL_VALUES),
+            new Entry("gta4_native_environment_reflection_interval",
+                    "Отражения машин: каждые N кадров (0 — выкл.)", "1", INTERVAL_VALUES),
+            new Entry("gta4_reflection_resolution",
+                    "Разрешение отражений (перекрывает меню Игры)", "original",
+                    "original", "1080p"),
+            new Entry("gta4_water_reflection_resolution",
+                    "Вода: разрешение (нужен перезапуск)", "inherit",
+                    "inherit", "original", "1080p"),
+            new Entry("gta4_texture_filtering", "Фильтрация текстур", "trilinear",
+                    "bilinear", "trilinear"),
+            new Entry("gta4_anisotropic_filtering",
+                    "Анизотропная фильтрация (перекрывает меню Игры)", "1x",
+                    "1x", "2x", "4x", "8x", "16x"),
+            new Entry("gta4_dynamic_draw_distance", "Динамическая дальность", "false",
+                    SWITCH_VALUES),
+            new Entry("gta4_draw_distance_scale",
+                    "Дальность прорисовки (перекрывает меню Игры)", "1.0",
+                    "0.5", "0.75", "1.0", "1.25", "1.5"),
             new Entry("gta4_frame_wait_sleep",
                     "Сон вместо спинна при ожидании кадра", "true", SWITCH_VALUES),
             new Entry("gta4_frame_limit", "Лимит FPS (0 — без лимита)", "30",
-                    "30", "40", "60", "0"),
-            new Entry("gta4_draw_distance_scale", "Дальность прорисовки", "1.0",
-                    "0.5", "0.75", "1.0", "1.25", "1.5"),
+                    "25", "30", "40", "45", "60", "0"),
             new Entry("gta4_traffic_density_scale", "Плотность транспорта", "1.0",
+                    DENSITY_VALUES),
+            new Entry("gta4_parked_car_density_scale", "Припаркованные машины", "1.0",
                     DENSITY_VALUES),
             new Entry("gta4_ped_density_scale", "Плотность пешеходов", "1.0",
                     DENSITY_VALUES),
-            new Entry("gta4_motion_blur", "Размытие движения", "false", SWITCH_VALUES),
+            new Entry("gta4_scenario_ped_density_scale", "Фоновые пешеходы", "1.0",
+                    DENSITY_VALUES),
+            new Entry("gta4_motion_blur",
+                    "Размытие движения (перекрывает меню Игры)", "false", SWITCH_VALUES),
             new Entry("gta4_touch_layout", "Раскладка управления", "context",
                     "context", "gamepad"),
     };
 
     /** The one-time backup taken before the launcher first rewrites args.txt. */
     static final String BACKUP_NAME = "args.before-custom-v1.txt";
+
+    /** The on value of a two-state entry ("true" for booleans, "on" for on/off). */
+    public static final String SWITCH_ON = "true";
+    public static final String SWITCH_OFF = "false";
+
+    /**
+     * Whether the entry has exactly the two states false/true or off/on, i.e.
+     * the dialog shows it as a switch instead of a spinner. The "on" spelling
+     * is rewritten to SWITCH_ON when saving (touch_controls accepts on).
+     */
+    public static boolean isSwitch(Entry entry) {
+        if (entry.values.length != 2) return false;
+        String off = entry.values[0], on = entry.values[1];
+        return ("false".equals(off) && "true".equals(on))
+                || ("off".equals(off) && "on".equals(on));
+    }
 
     private SettingsCatalog() {
     }
@@ -157,8 +220,16 @@ public final class SettingsCatalog {
         // dialog, not something to write into the game's launch file.
         for (Entry entry : CATALOG) {
             String value = chosen.get(entry.name);
-            if (value != null && !entry.accepts(value)) {
+            if (value != null && !entry.accepts(value)
+                    && !(isSwitch(entry) && ("true".equals(value) || "on".equals(value)))) {
                 throw new java.io.IOException("bad value for " + entry.name + ": " + value);
+            }
+        }
+        // Switches save "true"/"false"; entries spelled on/off get their spelling.
+        chosen = new LinkedHashMap<>(chosen);
+        for (Entry entry : CATALOG) {
+            if (isSwitch(entry) && "on".equals(entry.values[1]) && SWITCH_ON.equals(chosen.get(entry.name))) {
+                chosen.put(entry.name, "on");
             }
         }
         List<String> lines = new ArrayList<>();

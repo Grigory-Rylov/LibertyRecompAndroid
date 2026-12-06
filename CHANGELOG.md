@@ -5,6 +5,67 @@
 (разбор APK: анализ строк/символов/декомпиляции, см. описания), переписанные
 на нашей кодовой базе. Формат Keep-a-Changelog.
 
+## [port-2] 2026-12-06 — каталог настроек v486 целиком, Bloom и вода
+
+### Added
+- **Каталог «Настройки игры» доведён до 27 пунктов** (v486 имел 22, из них
+  рабочие у нас 18; остальные 4 принадлежат закрытому плагину
+  `librexgpu-gta4-mobile.so`). Новые пункты: язык игры, сенсорные кнопки,
+  лимит высоты вывода, соотношение сторон, масштабирование, сглаживание,
+  солнечные тени, отражения воды/машин, разрешение отражений и воды,
+  фильтрация текстур, анизотропная фильтрация, динамическая дальность,
+  припаркованные машины, фоновые пешеходы.
+- **Переключатели вместо спиннеров**: пары `false/true` и `off/on` показываются
+  как `Switch` «Вкл/Выкл» (`SettingsCatalog.isSwitch`); при сохранении
+  `touch_controls` возвращается в свою орфографию `on`.
+- **«Свечение HDR (Bloom) и эффекты»** — переключатель `gta4_modern_shaders`
+  (до сих пор ни одного UI-элемента для него не было). Что реально даёт в нашем
+  дереве: замену штатных проходов rage_postfx (bloom
+  `rage_postfx_scalable_bloom.hlsl` 0xE74BFC50127AFED3 / 0x86CB9F8D0850ABE3,
+  tone mapping, fog, DoF, motion blur, вода 0xC3256D6D7C2E426D).
+  Оговорка по факту логов (2026-12-03, Y700): при включении bloom-проходы
+  помечаются `encoded`, но за 300 кадров счётчик bloom = 0 — кадры не содержат
+  bloom-вызовов в той сцене. Sun shafts / cloud-mask тоже 0; fog показывает
+  `stock` (фоллбэк, не замена). Включение проверено: cvar доходит до рендерера
+  без ошибок, но «Bloom из лаунчера» как в 486 не гарантируется — 486 делает
+  HDR-bloom собственным проходом внутри мобильного плагина.
+- **«Резкость CAS»** переведён на реально существующий
+  `present_cas_additional_sharpness` (0–1): `gta4_cas_sharpness` из v486 в нашем
+  дереве не определён, старая запись каталога писала в несуществующий cvar.
+
+### Changed
+- Значения пунктов сверены с `allowed()`/`range()` определений cvars:
+  `gta4_native_upscaler` → native/fsr1, `gta4_aspect_ratio` → auto/16:9/16:10/4:3/21:9,
+  `gta4_native_anti_aliasing` → off/fxaa/smaa, `gta4_anisotropic_filtering` →
+  1x…16x (дефолт движка 1x, прежний каталог врал про 4x),
+  `gta4_reflection_resolution` → original/1080p, `gta4_water_reflection_resolution`
+  → inherit/original/1080p, интервалы отражений → 0..3, лимит FPS += 25/45.
+  Убран `gta4_3d_resolution_scale` (в нашем дереве такого cvar нет).
+- **Честные подписи**: пункты, чьё значение перекрывает выбор в меню Игры,
+  помечены «(перекрывает меню Игры)» — масштабирование, сглаживание,
+  разрешение теней/отражений, анизотропная фильтрация, дальность, размытие.
+
+### Notes
+- Не перенесено (нет кода в открытом дереве): `gta4_mobile_bloom`,
+  `gta4_mobile_soft_shadows` (Tent PCF по near/mid каскадам),
+  `gta4_mobile_water`, `gta4_mobile_cull_opaque`, `gta4_native_openflow`.
+  В 486 это `librexgpu-gta4-mobile.so` — отдельный title-specific Vulkan-плагин
+  с собственным шейдерным набором (в строках: «Enable 4-tap exact Tent PCF soft
+  sun shadows on near/mid cascades», «Render native HDR bloom before colour
+  grading and HUD overlays»); у нас Android собирает `rexgpu-gta4-native`
+  (38k строк), и шейдерные оверрайды покрывают postfx/water, но не lighting.
+  Запись каталога на несуществующий cvar молча не работает, поэтому не добавлена.
+- Проверено на 192.168.1.128:43651 (Lenovo Y700, TB321FU, Adreno 750, Turnip):
+  - `assembleDebug` RC=0, APK установлен.
+  - Диалог показывает 27 пунктов и переключатели (`Switch` для булевых).
+  - `gta4_modern_shaders=true` записан в `args.txt` мерджем: строки
+    `--log_level`, `rus_dub_path`, `user_language`, `gta4_trace_font_selection`
+    сохранены байт-в-байт; дубликатов нет.
+  - Мердж-логика проверена вне Android: `javac` + прогон `SettingsCatalog.save`
+    (`touch_controls` пишется как `on`).
+  - Игра стартовала с включённым переключателем (процесс жив, 108 диспатчей
+    глифов, рендер 1152×720), после теста значение возвращено в `false`.
+
 ## [port-1] 2026-12-03 — стартовый пакет из v486
 
 ### Added
@@ -45,6 +106,13 @@
   установлен и запущен на AYN Thor (QCS8550/Adreno 740).
 
 ### Planned (из того же разбора v486, см. v486-analysis/REPORT.md)
-- OpenFlow 2x интерполяция, streaming host-pressure/prefetch MB-бюджет,
-  radio bank filter, GPU-family профили args, PanVK для Mali,
-  bloom/мягкие тени/вода (мобильный рендерер — biggest lift).
+- OpenFlow 2x интерполяция (`gta4_native_openflow`), streaming
+  host-pressure/prefetch MB-бюджет, radio bank filter, GPU-family профили
+  args, PanVK для Mali.
+- Мобильный рендерер (`librexgpu-gta4-mobile` в 486): HDR-bloom до цветокоррекции
+  и HUD, Tent PCF soft sun shadows на near/mid каскадах, симуляция воды —
+  самый большой пласт, шейдерных оверрайдов нашего `rexgpu-gta4-native`
+  для освещения нет.
+- Пункты 486-каталога, которые нельзя показать без этих cvars:
+  `gta4_mobile_bloom`, `gta4_mobile_soft_shadows`, `gta4_mobile_water`,
+  `gta4_mobile_cull_opaque`, `gta4_native_openflow` (см. [port-2]).
