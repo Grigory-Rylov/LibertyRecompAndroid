@@ -133,15 +133,15 @@ final class CrashReports {
 
     private static String reasonName(int reason) {
         switch (reason) {
-            case ApplicationExitInfo.REASON_CRASH: return "Java crash";
-            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "native crash";
-            case ApplicationExitInfo.REASON_ANR: return "not responding (ANR)";
-            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "failed to start";
-            case ApplicationExitInfo.REASON_LOW_MEMORY: return "killed by the system: low memory";
-            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "killed by the system: excessive resource use";
-            case ApplicationExitInfo.REASON_EXIT_SELF: return "the game exited with an error";
-            case ApplicationExitInfo.REASON_SIGNALED: return "killed by a signal";
-            default: return "exit reason " + reason;
+            case ApplicationExitInfo.REASON_CRASH: return "сбой Java";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "сбой нативной части";
+            case ApplicationExitInfo.REASON_ANR: return "не отвечает (ANR)";
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "не удалось запустить";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "завершено системой: мало памяти";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "завершено системой: чрезмерный расход ресурсов";
+            case ApplicationExitInfo.REASON_EXIT_SELF: return "игра завершилась с ошибкой";
+            case ApplicationExitInfo.REASON_SIGNALED: return "завершено сигналом";
+            default: return "причина завершения " + reason;
         }
     }
 

@@ -84,8 +84,9 @@ public class LauncherActivity extends Activity {
     private static final int SOURCE_TLAD = 2;
     private static final int SOURCE_TBOGT = 3;
     private static final String[] SOURCE_LABELS = {
-            "Base game (disc image .iso)", "Title Update 8", "The Lost and Damned (optional)",
-            "The Ballad of Gay Tony (optional)"};
+            "Основная игра (образ диска .iso)", "Обновление Title Update 8",
+            "The Lost and Damned (необязательно)",
+            "The Ballad of Gay Tony (необязательно)"};
 
     private File mDataRoot;
     private RadioGroup mDrivers;
@@ -252,20 +253,20 @@ public class LauncherActivity extends Activity {
         mPlay.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mPlay.setPadding(dp(14), dp(18), dp(14), dp(18));
         mPlay.setBackground(focusBackground(0xFFE6E6E6));
-        mPlay.setContentDescription("Play");
+        mPlay.setContentDescription("Играть");
         mPlay.setFocusable(true);
         mPlay.setOnClickListener(v -> play(false));
         LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(dp(260), dp(72));
         playParams.topMargin = dp(18);
         left.addView(mPlay, playParams);
 
-        Button debugPlay = button("Play (Debug Log)", false);
+        Button debugPlay = button("Играть (журнал отладки)", false);
         debugPlay.setOnClickListener(v -> play(true));
         LinearLayout.LayoutParams debugParams = new LinearLayout.LayoutParams(dp(260), dp(44));
         debugParams.topMargin = dp(10);
         left.addView(debugPlay, debugParams);
 
-        Button perfTest = button("Performance test settings", false);
+        Button perfTest = button("Экспериментальные параметры", false);
         perfTest.setOnClickListener(v -> showPerformanceTestSettings());
         LinearLayout.LayoutParams perfParams = new LinearLayout.LayoutParams(dp(260), dp(44));
         perfParams.topMargin = dp(10);
@@ -277,13 +278,13 @@ public class LauncherActivity extends Activity {
         settingsParams.topMargin = dp(10);
         left.addView(gameSettings, settingsParams);
 
-        TextView debugNote = text("The debug log is saved to Android/data/" + getPackageName()
-                + "/files/" + DebugLog.DIRECTORY + "/. Attach the newest one when you open an issue "
-                + "on GitHub.", 11, R.color.picker_muted);
+        TextView debugNote = text("Журнал отладки: Android/data/" + getPackageName()
+                + "/files/" + DebugLog.DIRECTORY + "/ — приложите свежий файл к задаче "
+                + "на GitHub.", 11, R.color.picker_muted);
         debugNote.setGravity(Gravity.CENTER);
         left.addView(debugNote, matchWrap(dp(6)));
 
-        TextView hint = text("A: select   B: back   Start: play", 12, R.color.picker_muted);
+        TextView hint = text("A: выбор   B: назад   Start: играть", 12, R.color.picker_muted);
         hint.setGravity(Gravity.CENTER);
         left.addView(hint, matchWrap(dp(10)));
 
@@ -302,10 +303,10 @@ public class LauncherActivity extends Activity {
         right.setPadding(dp(16), dp(12), dp(16), dp(12));
         right.setBackground(rounded(color(R.color.picker_card), dp(10)));
 
-        TextView title = text("Vulkan driver", 18, R.color.picker_text);
+        TextView title = text("Драйвер Vulkan", 18, R.color.picker_text);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         right.addView(title);
-        right.addView(text("Applied the next time you press Play.", 12, R.color.picker_muted),
+        right.addView(text("Применится при следующем запуске игры.", 12, R.color.picker_muted),
                 matchWrap(dp(2)));
 
         mDrivers = new RadioGroup(this);
@@ -317,19 +318,19 @@ public class LauncherActivity extends Activity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button importZip = button("Import driver (.zip)", false);
+        Button importZip = button("Импорт драйвера (.zip)", false);
         importZip.setOnClickListener(v -> pickDriverZip());
         actions.addView(importZip, new LinearLayout.LayoutParams(0, dp(48), 1f));
-        mRemove = button("Remove", false);
+        mRemove = button("Удалить", false);
         mRemove.setOnClickListener(v -> removeSelectedDriver());
         LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(dp(120), dp(48));
         removeParams.leftMargin = dp(10);
         actions.addView(mRemove, removeParams);
         right.addView(actions, matchWrap(dp(12)));
 
-        right.addView(text("Turnip packages for AdrenoTools (a zip with a .so and meta.json) "
-                + "work here. The game needs Vulkan 1.2; if a driver cannot start, the game "
-                + "falls back to the device's own driver.", 12, R.color.picker_muted),
+        right.addView(text("Поддерживаются пакеты Turnip для AdrenoTools (zip с .so и meta.json). "
+                + "Игре нужен Vulkan 1.2; если драйвер не запускается, игра переходит на "
+                + "системный драйвер устройства.", 12, R.color.picker_muted),
                 matchWrap(dp(10)));
 
         LinearLayout column = new LinearLayout(this);
@@ -370,7 +371,7 @@ public class LauncherActivity extends Activity {
         boolean installedNow = mInstallerReady ? mInstalled
                 : installed != null && installed.length > 0;
         if (installedNow) {
-            mStatus.setText("Game installed. Press Play.");
+            mStatus.setText("Игра установлена. Нажмите «Играть».");
         } else {
             File[] sources = new File(mDataRoot, "install").listFiles();
             boolean disc = false;
@@ -381,10 +382,10 @@ public class LauncherActivity extends Activity {
                 else update = true;
             }
             if (disc && update) {
-                mStatus.setText("Game files found in install/. Press Install on the right.");
+                mStatus.setText("Файлы игры найдены в install/. Нажмите «Установить» справа.");
             } else {
-                mStatus.setText("Game not installed. Choose the disc image and Title Update 8 "
-                        + "on the right and press Install.");
+                mStatus.setText("Игра не установлена. Выберите образ диска и Title Update 8 "
+                        + "справа и нажмите «Установить».");
             }
         }
         String result = null;
@@ -399,7 +400,7 @@ public class LauncherActivity extends Activity {
             }
         } catch (IOException ignored) {
         }
-        mLastLaunch.setText(result != null ? "Last launch failed: " + result : "");
+        mLastLaunch.setText(result != null ? "Последний запуск не удался: " + result : "");
         mLastLaunch.setVisibility(result != null ? View.VISIBLE : View.GONE);
     }
 
@@ -417,7 +418,7 @@ public class LauncherActivity extends Activity {
         android.graphics.drawable.GradientDrawable background = rounded(0x33FF5A5A, dp(10));
         background.setStroke(dp(2), 0xFFFF5A5A);
         mCrashCard.setBackground(background);
-        TextView title = text("The game crashed - a crash report was saved", 15,
+        TextView title = text("Игра завершилась с ошибкой — отчёт сохранён", 15,
                 R.color.picker_text);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         mCrashCard.addView(title);
@@ -425,10 +426,10 @@ public class LauncherActivity extends Activity {
         mCrashCard.addView(mCrashText, matchWrap(dp(4)));
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button share = button("Share report", false);
+        Button share = button("Поделиться отчётом", false);
         share.setOnClickListener(v -> shareCrash());
         actions.addView(share, new LinearLayout.LayoutParams(0, dp(44), 1f));
-        Button dismiss = button("Dismiss", false);
+        Button dismiss = button("Скрыть", false);
         dismiss.setOnClickListener(v -> {
             if (mCrash != null) CrashReports.dismiss(this, mCrash);
             mCrash = null;
@@ -451,10 +452,10 @@ public class LauncherActivity extends Activity {
                     mCrashCard.setVisibility(View.GONE);
                     return;
                 }
-                mCrashText.setText(report.headline + "\n\nSaved to Android/data/" + getPackageName()
+                mCrashText.setText(report.headline + "\n\nСохранено: Android/data/" + getPackageName()
                         + "/files/crash_reports/" + report.file.getName()
-                        + "\nPlease attach it to an issue on GitHub (vaduur/LibertyRecompAndroid), "
-                        + "or press Share report to send it from here.");
+                        + "\nПриложите отчёт к задаче на GitHub (vaduur/LibertyRecompAndroid) "
+                        + "или нажмите «Поделиться отчётом».");
                 mCrashCard.setVisibility(View.VISIBLE);
             });
         }, "CrashReports").start();
@@ -463,15 +464,15 @@ public class LauncherActivity extends Activity {
     private void shareCrash() {
         if (mCrash == null) return;
         String text = mCrash.text;
-        if (text.length() > 100000) text = text.substring(0, 100000) + "\n... (truncated)";
+        if (text.length() > 100000) text = text.substring(0, 100000) + "\n... (обрезано)";
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "Liberty Recompiled crash report: " + mCrash.headline);
+        send.putExtra(Intent.EXTRA_SUBJECT, "Отчёт об ошибке Liberty Recompiled: " + mCrash.headline);
         send.putExtra(Intent.EXTRA_TEXT, text);
         try {
-            startActivity(Intent.createChooser(send, "Share crash report"));
+            startActivity(Intent.createChooser(send, "Поделиться отчётом"));
         } catch (Exception e) {
-            toast("No app to share with. The report is in " + mCrash.file.getAbsolutePath());
+            toast("Нет приложения для отправки. Отчёт: " + mCrash.file.getAbsolutePath());
         }
     }
 
@@ -502,13 +503,13 @@ public class LauncherActivity extends Activity {
         card.setPadding(dp(16), dp(12), dp(16), dp(12));
         card.setBackground(rounded(color(R.color.picker_card), dp(10)));
 
-        mInstallTitle = text("Game", 18, R.color.picker_text);
+        mInstallTitle = text("Игра", 18, R.color.picker_text);
         mInstallTitle.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(mInstallTitle);
-        mInstallNote = text("Checking the installation...", 12, R.color.picker_muted);
+        mInstallNote = text("Проверяем установку…", 12, R.color.picker_muted);
         card.addView(mInstallNote, matchWrap(dp(2)));
 
-        mExpand = button("Reinstall or add episodes", false);
+        mExpand = button("Переустановить или добавить эпизоды", false);
         mExpand.setOnClickListener(v -> {
             mExpanded = true;
             refreshInstall();
@@ -526,7 +527,7 @@ public class LauncherActivity extends Activity {
             final int index = i;
             TextView label = text(SOURCE_LABELS[i], 14, R.color.picker_text);
             mSourceRows.addView(label, matchWrap(dp(12)));
-            mSourceValues[i] = text("Not selected", 12, R.color.picker_muted);
+            mSourceValues[i] = text("Не выбран", 12, R.color.picker_muted);
             mSourceRows.addView(mSourceValues[i], matchWrap(dp(2)));
             if (i == SOURCE_GAME) {
                 mInspectionText = text("", 12, R.color.picker_muted);
@@ -534,10 +535,10 @@ public class LauncherActivity extends Activity {
             }
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            Button choose = button("Choose file...", false);
+            Button choose = button("Выбрать файл…", false);
             choose.setOnClickListener(v -> chooseSource(index));
             row.addView(choose, new LinearLayout.LayoutParams(0, dp(44), 1f));
-            Button clear = button("Clear", false);
+            Button clear = button("Очистить", false);
             clear.setOnClickListener(v -> setSource(index, null));
             LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(dp(100), dp(44));
             clearParams.leftMargin = dp(10);
@@ -553,23 +554,23 @@ public class LauncherActivity extends Activity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        mInstall = button("Install", true);
+        mInstall = button("Установить", true);
         mInstall.setOnClickListener(v -> startInstall());
         actions.addView(mInstall, new LinearLayout.LayoutParams(0, dp(52), 1f));
-        mCancelInstall = button("Cancel", false);
+        mCancelInstall = button("Отмена", false);
         mCancelInstall.setOnClickListener(v -> {
             Installer.cancel();
-            mProgressText.setText("Cancelling...");
+            mProgressText.setText("Отмена установки…");
         });
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(dp(120), dp(52));
         cancelParams.leftMargin = dp(10);
         actions.addView(mCancelInstall, cancelParams);
         mInstallBody.addView(actions, matchWrap(dp(12)));
 
-        mInstallBody.addView(text("Files can be picked anywhere on the device storage or an "
-                + "SD card (the app asks for file access once). Alternatively copy them into "
-                + "Android/data/" + getPackageName() + "/files/install/ - they are picked up "
-                + "automatically.", 12, R.color.picker_muted), matchWrap(dp(10)));
+        mInstallBody.addView(text("Файлы можно выбрать в любом месте памяти устройства "
+                + "или на SD-карте (доступ к файлам спрашивается один раз). Либо скопируйте "
+                + "их в Android/data/" + getPackageName() + "/files/install/ — они будут "
+                + "подхвачены автоматически.", 12, R.color.picker_muted), matchWrap(dp(10)));
         card.addView(mInstallBody, matchWrap(0));
         return card;
     }
@@ -577,10 +578,10 @@ public class LauncherActivity extends Activity {
     /** Re-reads the installation state and the install/ folder, then redraws. */
     private void refreshInstall() {
         if (!mInstallerReady) {
-            mInstallTitle.setText("Game");
-            mInstallNote.setText(Installer.loadError() == null ? "Checking the installation..."
-                    : "The installer is unavailable (" + Installer.loadError() + "). The game "
-                    + "installs itself on Play from the install/ folder.");
+            mInstallTitle.setText("Игра");
+            mInstallNote.setText(Installer.loadError() == null ? "Проверяем установку…"
+                    : "Установщик недоступен (" + Installer.loadError() + "). Игра установится при "
+                    + "запуске из папки install/.");
             mExpand.setVisibility(View.GONE);
             mInstallBody.setVisibility(View.GONE);
             return;
@@ -602,21 +603,21 @@ public class LauncherActivity extends Activity {
 
     private void updateInstallViews(String reason) {
         boolean running = Installer.running();
-        mInstallTitle.setText(mInstalled ? "Game installed" : "Install the game");
+        mInstallTitle.setText(mInstalled ? "Игра установлена" : "Установить игру");
         mInstallNote.setText(mInstalled
-                ? "GTA IV with Title Update 8 is installed and ready."
-                : "You need your own USA disc image and Title Update 8 (0.0.8.5)."
+                ? "GTA IV с Title Update 8 установлена и готова к запуску."
+                : "Нужны собственный американский образ диска и Title Update 8 (0.0.8.5)."
                         + (reason != null && !reason.equals("not installed")
                         && new File(Installer.installRoot(mDataRoot), "game").exists()
-                        ? "\nCurrent installation: " + reason : ""));
+                        ? "\nТекущая установка: " + reason : ""));
         boolean showBody = !mInstalled || mExpanded || running;
         mExpand.setVisibility(showBody ? View.GONE : View.VISIBLE);
         mInstallBody.setVisibility(showBody ? View.VISIBLE : View.GONE);
         for (int i = 0; i < SOURCE_LABELS.length; ++i) {
-            mSourceValues[i].setText(mSources[i] != null ? mSources[i] : "Not selected");
+            mSourceValues[i].setText(mSources[i] != null ? mSources[i] : "Не выбран");
         }
         if (mInspecting) {
-            mInspectionText.setText("Checking the disc image...");
+            mInspectionText.setText("Проверяем образ диска…");
             mInspectionText.setTextColor(0xFFFFC840);
         } else if (mInspection != null && mSources[SOURCE_GAME] != null) {
             mInspectionText.setText(mInspection.summary);
@@ -632,7 +633,7 @@ public class LauncherActivity extends Activity {
         boolean canInstall = !running && !mInspecting && (gameReady || episodesOnly);
         mInstall.setEnabled(canInstall);
         mInstall.setAlpha(canInstall ? 1f : 0.4f);
-        mInstall.setText(episodesOnly ? "Install episodes" : "Install");
+        mInstall.setText(episodesOnly ? "Установить эпизоды" : "Установить");
         mCancelInstall.setVisibility(running ? View.VISIBLE : View.GONE);
         mSourceRows.setVisibility(running ? View.GONE : View.VISIBLE);
         mInstall.setVisibility(running ? View.GONE : View.VISIBLE);
@@ -688,13 +689,13 @@ public class LauncherActivity extends Activity {
     private void chooseSource(int index) {
         if (!Installer.hasFileAccess(this)) {
             new AlertDialog.Builder(this)
-                    .setTitle("Allow file access")
-                    .setMessage("To read the game files from anywhere on this device, Liberty "
-                            + "Recompiled needs access to all files. Android opens the setting "
-                            + "next; enable it and come back.\n\nWithout it, copy the files into "
-                            + "Android/data/" + getPackageName() + "/files/install/ instead.")
-                    .setPositiveButton("Open setting", (d, w) -> Installer.requestFileAccess(this, 2))
-                    .setNegativeButton("Cancel", null)
+                    .setTitle("Разрешить доступ к файлам")
+                    .setMessage("Чтобы читать файлы игры в любом месте устройства, Liberty "
+                            + "Recompiled нужен доступ ко всем файлам. Android откроет настройку "
+                            + "дальше — включите её и вернитесь.\n\nБез этого скопируйте файлы в "
+                            + "Android/data/" + getPackageName() + "/files/install/.")
+                    .setPositiveButton("Открыть настройку", (d, w) -> Installer.requestFileAccess(this, 2))
+                    .setNegativeButton("Отмена", null)
                     .show();
             return;
         }
@@ -704,19 +705,19 @@ public class LauncherActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_SOURCE + index);
         } catch (Exception e) {
-            toast("No file picker is available on this device.");
+            toast("На этом устройстве недоступен выбор файлов.");
         }
     }
 
     private void onSourcePicked(int index, Uri uri) {
         String path = Installer.pathFromUri(this, uri);
         if (path == null) {
-            toast("This file has no path on the device (cloud storage?). Pick it from the "
-                    + "device storage or an SD card.");
+            toast("У этого файла нет пути на устройстве (облачное хранилище?). Выберите его "
+                    + "в памяти устройства или на SD-карте.");
             return;
         }
         if (!new File(path).canRead()) {
-            toast("Cannot read " + path + ". Check that file access is allowed.");
+            toast("Не удалось прочитать " + path + ". Проверьте, что доступ к файлам разрешён.");
             return;
         }
         setSource(index, path);
@@ -726,7 +727,7 @@ public class LauncherActivity extends Activity {
         boolean episodesOnly = mSources[SOURCE_GAME] == null;
         if (!Installer.start(mSources[SOURCE_GAME], mSources[SOURCE_UPDATE], mSources[SOURCE_TLAD],
                 mSources[SOURCE_TBOGT], mDataRoot)) {
-            toast("An installation is already running.");
+            toast("Установка уже идёт.");
             return;
         }
         Log.i(TAG, "installation started" + (episodesOnly ? " (episodes only)" : ""));
@@ -738,19 +739,19 @@ public class LauncherActivity extends Activity {
     private void showInstallProgress() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         updateInstallViews(null);
-        mInstallTitle.setText("Installing...");
-        mInstallNote.setText("Keep the app open. This takes several minutes.");
+        mInstallTitle.setText("Установка…");
+        mInstallNote.setText("Не закрывайте приложение — это займёт несколько минут.");
         long[] progress = Installer.progress();
         long copied = progress[0];
         long total = progress[1];
         mProgress.setProgress(total > 0 ? (int) Math.min(1000, copied * 1000 / total) : 0);
         mProgressText.setText(total > 0
-                ? String.format(Locale.ROOT, "%.1f of %.1f GB (%d%%)", copied / 1e9, total / 1e9,
+                ? String.format(Locale.ROOT, "%.1f из %.1f ГБ (%d%%)", copied / 1e9, total / 1e9,
                 copied * 100 / total)
-                : "Checking the sources...");
+                : "Проверяем источники…");
         mStatus.setText(total > 0
-                ? String.format(Locale.ROOT, "Installing the game... %d%%", copied * 100 / total)
-                : "Installing the game...");
+                ? String.format(Locale.ROOT, "Установка игры… %d%%", copied * 100 / total)
+                : "Установка игры…");
         if (Installer.running()) {
             mMain.postDelayed(this::showInstallProgress, 300);
             return;
@@ -758,7 +759,7 @@ public class LauncherActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         String result = Installer.takeResult();
         if (result != null && result.isEmpty()) {
-            toast("Installation complete. Press Play.");
+            toast("Установка завершена. Нажмите «Играть».");
             Arrays.fill(mSources, null);
             mInspection = null;
             mExpanded = false;
@@ -767,7 +768,7 @@ public class LauncherActivity extends Activity {
         } else {
             if (result != null) {
                 new AlertDialog.Builder(this)
-                        .setTitle("Installation failed")
+                        .setTitle("Установка не удалась")
                         .setMessage(result)
                         .setPositiveButton("OK", null)
                         .show();
@@ -788,10 +789,10 @@ public class LauncherActivity extends Activity {
         mDrivers.clearCheck();
         mDrivers.removeAllViews();
         mDriverModes.clear();
-        addDriver(DriverBridge.TURNIP, "Turnip 26.3.0-R6 (bundled)",
-                "Recommended for Adreno 6xx/7xx");
-        addDriver(DriverBridge.SYSTEM, "System driver",
-                "The device's own Vulkan driver (needs Vulkan 1.2)");
+        addDriver(DriverBridge.TURNIP, "Turnip 26.3.0-R6 (в комплекте)",
+                "Рекомендуется для Adreno 6xx/7xx");
+        addDriver(DriverBridge.SYSTEM, "Системный драйвер",
+                "Vulkan-драйвер самого устройства (нужен Vulkan 1.2)");
         File[] packages = customRoot().listFiles();
         if (packages != null) {
             Arrays.sort(packages);
@@ -799,11 +800,11 @@ public class LauncherActivity extends Activity {
                 if (!dir.isDirectory() || dir.getName().startsWith(".") || !hasLibrary(dir)) continue;
                 JSONObject meta = readMeta(dir);
                 String name = meta != null ? meta.optString("name", dir.getName()) : dir.getName();
-                String details = meta == null ? "Imported driver" : join(
+                String details = meta == null ? "Импортированный драйвер" : join(
                         meta.optString("description"), meta.optString("driverVersion"),
-                        meta.optString("author").isEmpty() ? "" : "by " + meta.optString("author"));
+                        meta.optString("author").isEmpty() ? "" : "автор: " + meta.optString("author"));
                 addDriver(DriverBridge.CUSTOM_PREFIX + dir.getName(), name,
-                        details.isEmpty() ? "Imported driver" : details);
+                        details.isEmpty() ? "Импортированный драйвер" : details);
             }
         }
         int index = mDriverModes.indexOf(current);
@@ -865,7 +866,7 @@ public class LauncherActivity extends Activity {
             out.write((mode + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             Log.e(TAG, "writing driver.txt failed", e);
-            toast("Could not save the driver choice: " + e.getMessage());
+            toast("Не удалось сохранить выбор драйвера: " + e.getMessage());
         }
     }
 
@@ -878,7 +879,7 @@ public class LauncherActivity extends Activity {
         deleteRecursively(dir);
         writeDriverMode(DriverBridge.TURNIP);
         refreshDrivers();
-        toast("Driver removed. Using the bundled Turnip.");
+        toast("Драйвер удалён. Выбран встроенный Turnip.");
     }
 
     @SuppressWarnings("deprecation")
@@ -891,7 +892,7 @@ public class LauncherActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_DRIVER_ZIP);
         } catch (Exception e) {
-            toast("No file picker is available on this device.");
+            toast("На этом устройстве недоступен выбор файлов.");
         }
     }
 
@@ -910,16 +911,16 @@ public class LauncherActivity extends Activity {
             return;
         }
         Uri uri = data.getData();
-        setBusy(true, "Importing driver...");
+        setBusy(true, "Импорт драйвера…");
         new Thread(() -> {
             String message;
             String mode = null;
             try {
                 mode = importDriver(uri);
-                message = "Driver imported and selected.";
+                message = "Драйвер импортирован и выбран.";
             } catch (IOException | RuntimeException e) {
                 Log.e(TAG, "driver import failed", e);
-                message = "Import failed: " + e.getMessage();
+                message = "Не удалось импортировать драйвер: " + e.getMessage();
             }
             final String finalMessage = message;
             final String finalMode = mode;
@@ -936,11 +937,11 @@ public class LauncherActivity extends Activity {
     private String importDriver(Uri uri) throws IOException {
         File staging = new File(customRoot(), ".import");
         deleteRecursively(staging);
-        if (!staging.mkdirs()) throw new IOException("cannot create " + staging);
+        if (!staging.mkdirs()) throw new IOException("не удалось создать " + staging);
         long total = 0;
         List<String> libraries = new ArrayList<>();
         try (InputStream raw = getContentResolver().openInputStream(uri)) {
-            if (raw == null) throw new IOException("the file could not be opened");
+            if (raw == null) throw new IOException("не удалось открыть файл");
             try (ZipInputStream zip = new ZipInputStream(raw)) {
                 ZipEntry entry;
                 byte[] buffer = new byte[1 << 16];
@@ -956,7 +957,7 @@ public class LauncherActivity extends Activity {
                         int read;
                         while ((read = zip.read(buffer)) > 0) {
                             total += read;
-                            if (total > MAX_DRIVER_BYTES) throw new IOException("the zip is too large");
+                            if (total > MAX_DRIVER_BYTES) throw new IOException("архив слишком большой");
                             output.write(buffer, 0, read);
                         }
                     }
@@ -969,17 +970,17 @@ public class LauncherActivity extends Activity {
         }
         if (libraries.isEmpty()) {
             deleteRecursively(staging);
-            throw new IOException("no driver library (.so) in the zip");
+            throw new IOException("в архиве нет библиотеки драйвера (.so)");
         }
         JSONObject meta = readMeta(staging);
         String library = meta != null ? meta.optString("libraryName", "") : "";
         if (!library.isEmpty() && !new File(staging, library).isFile()) {
             deleteRecursively(staging);
-            throw new IOException("meta.json names " + library + ", which is not in the zip");
+            throw new IOException("В meta.json указан " + library + ", но этого файла нет в архиве");
         }
         if (library.isEmpty() && libraries.size() != 1) {
             deleteRecursively(staging);
-            throw new IOException("several .so files and no meta.json saying which is the driver");
+            throw new IOException("в архиве несколько .so, а meta.json не указывает, какой из них драйвер");
         }
         String base = meta != null && !meta.optString("name").isEmpty()
                 ? meta.optString("name") : displayName(uri);
@@ -988,7 +989,7 @@ public class LauncherActivity extends Activity {
         deleteRecursively(target);
         if (!staging.renameTo(target)) {
             deleteRecursively(staging);
-            throw new IOException("cannot move the driver into place");
+            throw new IOException("не удалось перенести драйвер на место");
         }
         Log.i(TAG, "imported driver " + name + " (" + total + " bytes)");
         return DriverBridge.CUSTOM_PREFIX + name;
@@ -1061,52 +1062,51 @@ public class LauncherActivity extends Activity {
         card.setPadding(dp(18), dp(14), dp(18), dp(14));
         card.setBackground(rounded(color(R.color.picker_card), dp(10)));
 
-        TextView title = text("Performance test settings", 18, R.color.picker_text);
+        TextView title = text("Экспериментальные параметры", 18, R.color.picker_text);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
-        card.addView(text("WARNING!!! For lower-end devices and endorsed ONLY for testing. SHIT "
-                + "WILL BREAK, and by shit I mean almost all visuals. If you have stable 30fps "
-                + "please don't touch it, or your game will look like a potato, and a very ugly one "
-                + "a that with tons of other visual bugs and crashes. Issues made with any of these "
-                + "settings probably will be skipped on Github. You have been warned, have fun then:",
+        card.addView(text("ВНИМАНИЕ! Только для слабых устройств и только для тестов. Всё пойдёт "
+                + "наперекосяк — почти вся графика. Если у вас стабильные 30 кадров, не трогайте: "
+                + "игра превратится в картошку, и очень некрасивую, с кучей других графических "
+                + "ошибок и падений. Задачи, созданные с этими параметрами, могут пропускать "
+                + "на GitHub. Предупреждение сделано — развлекайтесь:",
                 12, R.color.picker_error), matchWrap(dp(4)));
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
 
-        android.widget.CheckBox drawDistance = styledCheck("Draw distance 0.5",
-                "Fixed half draw distance; the dynamic draw distance is turned off.",
+        android.widget.CheckBox drawDistance = styledCheck("Дальность прорисовки 0.5",
+                "Фиксированная половина дальности; динамическая дальность выключается.",
                 perf.getBoolean(PERF_HALF_DRAW_DISTANCE, false));
         panel.addView(drawDistance, matchWrap(dp(10)));
-        android.widget.CheckBox shadows = styledCheck("Sun shadows off",
-                "Nothing casts a sun shadow; the shadow map is not drawn.",
+        android.widget.CheckBox shadows = styledCheck("Солнечные тени выкл.",
+                "Ничего не отбрасывает солнечную тень; карта теней не рисуется.",
                 perf.getBoolean(PERF_SHADOWS_OFF, false));
         panel.addView(shadows, matchWrap(dp(4)));
-        android.widget.CheckBox turbo = styledCheck("GPU turbo",
-                "Keeps the Adreno GPU at its highest clock. More heat and battery use.",
+        android.widget.CheckBox turbo = styledCheck("Разгон GPU",
+                "Держит Adreno на максимальной частоте. Больше нагрева и расхода батареи.",
                 perf.getBoolean(PERF_GPU_TURBO, false));
         panel.addView(turbo, matchWrap(dp(4)));
-        android.widget.CheckBox sustained = styledCheck("Sustained performance mode",
-                "Asks Android for steady clocks the device can hold without throttling "
-                        + "(where supported). Cooler, but the peak speed may be lower.",
+        android.widget.CheckBox sustained = styledCheck("Длительный режим производительности",
+                "Просит Android ровные частоты, которые устройство держит без троттлинга "
+                        + "(где поддерживается). Холоднее, но пиковая скорость может быть ниже.",
                 perf.getBoolean(PERF_SUSTAINED, false));
         panel.addView(sustained, matchWrap(dp(4)));
-        android.widget.CheckBox thermalGuard = styledCheck("Thermal guard",
-                "Lowers the draw distance before the device starts throttling and restores it "
-                        + "after it has cooled down.",
+        android.widget.CheckBox thermalGuard = styledCheck("Защита от нагрева",
+                "Снижает дальность прорисовки до троттлинга и возвращает её после остывания.",
                 perf.getBoolean(PERF_THERMAL_GUARD, false));
         panel.addView(thermalGuard, matchWrap(dp(4)));
-        android.widget.CheckBox safeMode = styledCheck("Safe mode (for bug reports)",
-                "Turns off the port's speed shortcuts and gameplay tweaks. Slower. If a bug is "
-                        + "gone in safe mode, mention it in your issue.",
+        android.widget.CheckBox safeMode = styledCheck("Безопасный режим (для отчётов)",
+                "Выключает ускорения и правки геймплея порта. Медленнее. Если ошибка пропала "
+                        + "в безопасном режиме — напишите об этом в задаче.",
                 perf.getBoolean(PERF_SAFE_MODE, false));
         panel.addView(safeMode, matchWrap(dp(4)));
 
-        RadioGroup water = intervalChoice(panel, "Water reflections",
+        RadioGroup water = intervalChoice(panel, "Отражения воды",
                 perf.getInt(PERF_WATER_REFLECTIONS, 1), 1000);
-        RadioGroup other = intervalChoice(panel, "Other reflections (cars, windows)",
+        RadioGroup other = intervalChoice(panel, "Другие отражения (машины, окна)",
                 perf.getInt(PERF_OTHER_REFLECTIONS, 1), 2000);
-        panel.addView(text("Off: the surface shows a plain colour instead of a reflection.",
+        panel.addView(text("Выкл.: вместо отражения показывается ровный цвет.",
                 12, R.color.picker_muted), matchWrap(dp(4)));
 
         ScrollView scroll = new ScrollView(this);
@@ -1117,8 +1117,8 @@ public class LauncherActivity extends Activity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.END);
-        Button cancel = button("Cancel", false);
-        Button save = button("Save", true);
+        Button cancel = button("Отмена", false);
+        Button save = button("Сохранить", true);
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(dp(120), dp(44));
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(dp(120), dp(44));
         saveParams.leftMargin = dp(10);
@@ -1179,7 +1179,7 @@ public class LauncherActivity extends Activity {
         heading.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(heading, matchWrap(dp(14)));
         RadioGroup group = new RadioGroup(this);
-        String[] labels = {"Every frame", "Every 2nd frame", "Every 3rd frame", "Off"};
+        String[] labels = {"Каждый кадр", "Каждый 2-й кадр", "Каждый 3-й кадр", "Выкл."};
         int[] intervals = {1, 2, 3, 0};
         for (int i = 0; i < labels.length; ++i) {
             RadioButton choice = new RadioButton(this);
@@ -1226,7 +1226,9 @@ public class LauncherActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
         card.addView(text("Значения сохраняются в args.txt и действуют со следующего запуска. "
-                + "Перед первым сохранением оригинал копируется в args.before-custom-v1.txt.",
+                + "Перед первым сохранением оригинал копируется в "
+                + "args.before-custom-v1.txt. Пункты с пометкой «перекрывает меню "
+                + "Игры» затирают выбор, сделанный в настройках самой игры.",
                 12, R.color.picker_muted), matchWrap(dp(4)));
 
         LinearLayout panel = new LinearLayout(this);
@@ -1272,8 +1274,8 @@ public class LauncherActivity extends Activity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.END);
-        Button cancel = button("Cancel", false);
-        Button save = button("Save", true);
+        Button cancel = button("Отмена", false);
+        Button save = button("Сохранить", true);
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(dp(120), dp(44));
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(dp(120), dp(44));
         saveParams.leftMargin = dp(10);
@@ -1298,11 +1300,11 @@ public class LauncherActivity extends Activity {
             }
             try {
                 SettingsCatalog.save(argsFile, chosen);
-                toast("Settings saved to args.txt.");
+                toast("Настройки сохранены в args.txt.");
                 dialog.dismiss();
             } catch (IOException e) {
                 Log.e(TAG, "saving args.txt failed", e);
-                toast("Could not save settings: " + e.getMessage());
+                toast("Не удалось сохранить настройки: " + e.getMessage());
             }
         });
 
@@ -1321,14 +1323,14 @@ public class LauncherActivity extends Activity {
     private void play(boolean debugLog) {
         if (mBusy) return;
         if (Installer.running()) {
-            toast("The game is being installed.");
+            toast("Игра устанавливается.");
             return;
         }
         if (mInstallerReady && !mInstalled) {
-            toast("Install the game first (Game panel on the right).");
+            toast("Сначала установите игру (панель «Игра» справа).");
             return;
         }
-        setBusy(true, "Starting...");
+        setBusy(true, "Запуск…");
         new Thread(() -> {
             // A game process from an earlier session keeps the driver it
             // started with; end it so this launch uses the current choice.
@@ -1397,7 +1399,7 @@ public class LauncherActivity extends Activity {
                 }
                 case KeyEvent.KEYCODE_BUTTON_B:
                     if (Installer.running()) {
-                        toast("The game is being installed.");
+                        toast("Игра устанавливается.");
                     } else {
                         finish();
                     }

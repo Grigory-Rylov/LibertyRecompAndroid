@@ -100,7 +100,7 @@ final class Installer {
             return new Inspection(json.optBoolean("supported"), json.optString("summary"),
                     json.optString("diagnostics"));
         } catch (Exception e) {
-            return new Inspection(false, "The source could not be checked: " + e.getMessage(), "");
+            return new Inspection(false, "Не удалось проверить источник: " + e.getMessage(), "");
         }
     }
 
@@ -120,7 +120,7 @@ final class Installer {
                 error = nativeInstall(nz(game), nz(update), nz(tlad), nz(tbogt),
                         root.getAbsolutePath());
             } catch (Throwable e) {
-                error = "The installer stopped: " + e.getMessage();
+                error = "Установщик остановлен: " + e.getMessage();
             }
             sResult = error == null ? "" : error;
             sRunning = false;
